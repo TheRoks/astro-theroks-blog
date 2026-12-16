@@ -12,15 +12,16 @@ Use orange for links, active states and one highlighted part in each illustratio
 
 The system colour preference sets the initial theme. The theme button remembers an explicit choice.
 
-| Role                          | Light     | Dark      |
-| ----------------------------- | --------- | --------- |
-| Page                          | `#FAF9F6` | `#17181A` |
-| Text                          | `#17181A` | `#F5F4F1` |
-| Secondary text                | `#585653` | `#BDBAB6` |
-| Rules                         | `#CECAC4` | `#494A4D` |
-| Link and focus                | `#A63A00` | `#FF881F` |
-| Illustration accent           | `#FF790F` | `#FF790F` |
-| Code controls and inline code | `#EEECE7` | `#101113` |
+| Role                      | Light     | Dark      |
+| ------------------------- | --------- | --------- |
+| Page                      | `#FAF9F6` | `#17181A` |
+| Text                      | `#17181A` | `#F5F4F1` |
+| Secondary text            | `#585653` | `#BDBAB6` |
+| Rules                     | `#CECAC4` | `#494A4D` |
+| Link and focus            | `#A63A00` | `#FF881F` |
+| Illustration accent       | `#FF790F` | `#FF790F` |
+| Code surface and controls | `#F1EEE8` | `#222323` |
+| Code text                 | `#383531` | `#D8D3C9` |
 
 Self-host Inter Variable for headings, body text and navigation. Use the system monospace stack for code and dates. Let long titles wrap where needed. Keep prose near a 68-character measure at desktop widths, with additional leading for technical terms and examples.
 
@@ -33,6 +34,8 @@ Self-host Inter Variable for headings, body text and navigation. Use the system 
 | Topics  | Use five illustrated rows with descriptive links. A topic page gathers related posts. The Sitecore page starts with curated guides grouped by the reader’s task.                                                                                                                   |
 | Article | Show the title, summary, byline and actual publication date. Keep existing cover images and use topic artwork when a classified article has no cover. Generate the table of contents from the article’s second-level headings. Keep related articles and archive links at the end. |
 | About   | Lead with Stefan’s work and writing. Pair the author introduction with the exploded computer assembly and link to selected posts and profiles.                                                                                                                                     |
+
+Use Shiki’s CSS variables to match syntax colours to each theme. Set keywords in muted copper, strings in sage and functions in slate blue. The code and copy controls share one surface. Keep punctuation neutral and comments readable in long examples.
 
 On phones, stack titles and metadata, allow archive controls to wrap and use a disclosure for the article contents. Hide decorative article art when it would push the text down. Keep long code examples horizontally scrollable within the reading column.
 

@@ -141,14 +141,8 @@ export default defineConfig({
       ],
     }),
     shikiConfig: {
-      // Choose from Shiki's built-in themes (or add your own)
-      // https://github.com/shikijs/shiki/blob/main/docs/themes.md
-      theme: "github-dark-high-contrast",
-      // Add custom languages
-      // Note: Shiki has countless langs built-in, including .astro!
-      // https://github.com/shikijs/shiki/blob/main/docs/languages.md
-      langs: [],
-      // Enable word wrap to prevent horizontal scrolling
+      // Let the page theme supply the token colours and code surface.
+      theme: "css-variables",
       wrap: false,
     },
   },

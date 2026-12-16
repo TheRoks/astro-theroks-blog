@@ -114,12 +114,20 @@
 :root {
   color-scheme: light;
   --surface: #faf9f6;
-  --ink: #17181a;
+  --ink: #262523;
   --muted: #585653;
   --rule: #cecac4;
-  --accent: #a63a00;
+  --accent: #94421e;
   --signal: #ff790f;
-  --code: #eeece7;
+  --code: #f1eee8;
+  --code-rule: #d7d1c8;
+  --code-ink: #383531;
+  --code-comment: #65605a;
+  --code-keyword: #74523d;
+  --code-string: #445d49;
+  --code-constant: #6a5072;
+  --code-function: #3c5971;
+  --code-deleted: #8c423e;
   --measure: 68ch;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --aw-font-sans: "Inter Variable", sans-serif;
@@ -139,11 +147,19 @@
 :root.dark {
   color-scheme: dark;
   --surface: #17181a;
-  --ink: #f5f4f1;
+  --ink: #e8e4de;
   --muted: #bdbab6;
   --rule: #494a4d;
-  --accent: #ff881f;
-  --code: #101113;
+  --accent: #e7a067;
+  --code: #222323;
+  --code-rule: #3c3b39;
+  --code-ink: #d8d3c9;
+  --code-comment: #a9a39a;
+  --code-keyword: #d6ad8c;
+  --code-string: #abc1aa;
+  --code-constant: #c5b1ce;
+  --code-function: #a8bfd3;
+  --code-deleted: #dba6a2;
 }
 
 body {
@@ -295,16 +311,50 @@ main {
 .article-copy :not(pre) > code::after {
   content: none;
 }
-.article-copy pre {
-  border-radius: 0.2rem;
+.astro-code {
+  --astro-code-foreground: var(--code-ink);
+  --astro-code-background: var(--code);
+  --astro-code-token-comment: var(--code-comment);
+  --astro-code-token-keyword: var(--code-keyword);
+  --astro-code-token-string: var(--code-string);
+  --astro-code-token-string-expression: var(--code-string);
+  --astro-code-token-constant: var(--code-constant);
+  --astro-code-token-parameter: var(--code-ink);
+  --astro-code-token-function: var(--code-function);
+  --astro-code-token-punctuation: var(--code-ink);
+  --astro-code-token-link: var(--code-function);
+  --astro-code-token-inserted: var(--code-string);
+  --astro-code-token-changed: var(--code-keyword);
+  --astro-code-token-deleted: var(--code-deleted);
+  --astro-code-ansi-black: var(--code-comment);
+  --astro-code-ansi-red: var(--code-deleted);
+  --astro-code-ansi-green: var(--code-string);
+  --astro-code-ansi-yellow: var(--code-keyword);
+  --astro-code-ansi-blue: var(--code-function);
+  --astro-code-ansi-magenta: var(--code-constant);
+  --astro-code-ansi-cyan: var(--code-function);
+  --astro-code-ansi-white: var(--code-ink);
+  --astro-code-ansi-bright-black: var(--astro-code-ansi-black);
+  --astro-code-ansi-bright-red: var(--astro-code-ansi-red);
+  --astro-code-ansi-bright-green: var(--astro-code-ansi-green);
+  --astro-code-ansi-bright-yellow: var(--astro-code-ansi-yellow);
+  --astro-code-ansi-bright-blue: var(--astro-code-ansi-blue);
+  --astro-code-ansi-bright-magenta: var(--astro-code-ansi-magenta);
+  --astro-code-ansi-bright-cyan: var(--astro-code-ansi-cyan);
+  --astro-code-ansi-bright-white: var(--astro-code-ansi-white);
+}
+.article-copy :is(pre, .code-sample) {
+  border: 1px solid var(--code-rule);
+  border-radius: 0.3rem;
+  background: var(--code);
+  color: var(--code-ink);
 }
 .article-copy .code-sample {
   margin-block: 1.7rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.25rem;
 }
 .article-copy .code-sample pre {
   margin: 0;
+  border: 0;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
@@ -315,14 +365,14 @@ main {
   gap: 0.6rem;
   padding: 0.15rem 0.5rem;
   background: var(--code);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--code-rule);
   font: 0.8rem / 1.35 var(--mono);
-  color: var(--muted);
+  color: var(--code-comment);
 }
 .code-toolbar button {
   min-height: 2.5rem;
   padding-inline: 0.5rem;
-  color: var(--ink);
+  color: var(--code-comment);
   cursor: pointer;
 }
 .code-toolbar button:hover {
