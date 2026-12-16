@@ -62,7 +62,8 @@ const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
           </a>
         </p>
       </noscript>
-      <p class="sr-only" role="status" data-results></p>
+      <p class="archive-note" role="status" data-results></p>
+      <ul class="search-results" data-ranked role="list" hidden></ul>
       <p class="archive-note" data-empty hidden>
         No articles match. Try another search or choose a different topic.
       </p>
@@ -79,6 +80,8 @@ const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
 </post-archive>
 
 <script>
+  import { normalizeSearch, scoreArchiveMatch } from "~/utils/archive-search";
+
   class PostArchive extends HTMLElement {
     connectedCallback() {
       const search = this.querySelector<HTMLElement>(".search");
@@ -86,38 +89,62 @@ const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
       const filters = this.querySelector<HTMLFieldSetElement>("fieldset");
       const jump = this.querySelector<HTMLElement>(".year-jump");
       const results = this.querySelector<HTMLElement>("[data-results]");
+      const ranked = this.querySelector<HTMLUListElement>("[data-ranked]");
       const empty = this.querySelector<HTMLElement>("[data-empty]");
-      if (!search || !input || !filters || !jump || !results || !empty) return;
+      if (!search || !input || !filters || !jump || !results || !ranked || !empty) return;
 
       const groups = Array.from(this.querySelectorAll<HTMLElement>("[data-year]"), (element) => ({
         element,
         posts: Array.from(element.querySelectorAll<HTMLElement>("[data-post-row]"), (post) => ({
           post,
           topics: post.dataset.topics?.split(" ") ?? [],
-          text: post.dataset.search?.toLowerCase() ?? "",
+          title: normalizeSearch(post.dataset.title ?? ""),
+          text: normalizeSearch(post.dataset.search ?? ""),
         })),
       }));
+      const date = new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      });
 
       const filter = () => {
-        const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        const query = normalizeSearch(input.value);
+        const words = [...new Set(query.split(" ").filter(Boolean))];
         const topic = filters.querySelector<HTMLInputElement>("input:checked")?.value;
-        let total = 0;
+        const matches: { post: HTMLElement; score: number }[] = [];
         for (const { element, posts } of groups) {
-          let matches = 0;
-          for (const { post, topics, text } of posts) {
-            const visible = (!topic || topics.includes(topic)) && words.every((word) => text.includes(word));
-            post.hidden = !visible;
-            if (visible) matches++;
+          let count = 0;
+          for (const { post, topics, title, text } of posts) {
+            const score =
+              topic && !topics.includes(topic) ? 0 : query ? scoreArchiveMatch(title, text, query, words) : 1;
+            post.hidden = !score;
+            if (score) {
+              matches.push({ post, score });
+              count++;
+            }
           }
-          total += matches;
-          element.hidden = matches === 0;
+          element.hidden = Boolean(query) || count === 0;
         }
 
-        const label = `${total} ${total === 1 ? "article" : "articles"}`;
-        const filtering = words.length > 0 || Boolean(topic);
-        results.textContent = filtering ? `${label} found` : label;
+        ranked.replaceChildren();
+        ranked.hidden = !query || matches.length === 0;
+        if (!ranked.hidden) {
+          // The original rows are in reverse chronological order, also the tie-break for equal scores.
+          for (const { post } of matches.sort((a, b) => b.score - a.score)) {
+            const result = post.cloneNode(true) as HTMLElement;
+            result.removeAttribute("data-post-row");
+            const time = result.querySelector("time");
+            if (time) time.textContent = date.format(new Date(time.dateTime));
+            ranked.append(result);
+          }
+        }
+        const filtering = Boolean(query || topic);
+        const label = `${matches.length} ${matches.length === 1 ? "article" : "articles"}`;
+        results.textContent = filtering ? `${label} found` : "";
         jump.hidden = filtering;
-        empty.hidden = total !== 0;
+        empty.hidden = matches.length > 0;
       };
 
       search.hidden = false;
@@ -203,6 +230,9 @@ const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
   .year-jump nav a {
     padding-block: 0.5rem;
     text-decoration: underline;
+  }
+  [data-results]:empty {
+    margin: 0;
   }
   .archive-note {
     margin-block: 1.2rem;

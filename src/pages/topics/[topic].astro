@@ -2,10 +2,12 @@
 import { Icon } from "astro-icon/components";
 import type { GetStaticPaths } from "astro";
 import Layout from "~/layouts/PageLayout.astro";
+import ReadingLinks from "~/components/blog/ReadingLinks.astro";
 import PostRows from "~/components/blog/PostRows.astro";
 import { SITE } from "~/config.mjs";
 import { fetchPosts } from "~/utils/blog";
 import { getPermalink } from "~/utils/permalinks";
+import { topicReading } from "~/utils/reading";
 import { getPostTopics, getTopicLink, topics } from "~/utils/topics";
 
 export const getStaticPaths = (() =>
@@ -14,7 +16,13 @@ export const getStaticPaths = (() =>
     .map((topic) => ({ params: { topic: topic.id }, props: { topic } }))) satisfies GetStaticPaths;
 
 const { topic } = Astro.props;
-const posts = (await fetchPosts()).filter((post) => getPostTopics(post).includes(topic));
+const allPosts = await fetchPosts();
+const startingPoints = (topicReading[topic.id] ?? []).flatMap(({ slug, reason }) => {
+  const post = allPosts.find((candidate) => candidate.slug === slug);
+  return post ? [{ post, reason }] : [];
+});
+const featured = new Set(startingPoints.map(({ post }) => post.id));
+const posts = allPosts.filter((post) => !featured.has(post.id) && getPostTopics(post).includes(topic));
 const index = getPermalink("topics");
 const meta = {
   title: topic.name,
@@ -38,12 +46,23 @@ const meta = {
         <p class="lead">{topic.description}</p>
       </div>
     </div>
-    <h2 class="section-title">Articles</h2>
-    <PostRows posts={posts} />
+    {startingPoints.length > 0 && (
+      <section class="starting-points">
+        <h2 class="section-title">Start here</h2>
+        <ReadingLinks items={startingPoints} />
+      </section>
+    )}
+    {posts.length > 0 && (
+      <>
+        <h2 class="section-title">{startingPoints.length ? "More articles" : "Articles"}</h2>
+        <PostRows posts={posts} />
+      </>
+    )}
   </section>
 </Layout>
 <style>
-  .topic-intro {
+  .topic-intro,
+  .starting-points {
     margin-bottom: clamp(2rem, 5vw, 4rem);
   }
   .display-title {

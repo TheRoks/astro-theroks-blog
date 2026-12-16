@@ -1,0 +1,31 @@
+---
+import type { Post } from "~/types";
+import { getPermalink } from "~/utils/permalinks";
+
+interface Props {
+  items: { post: Post; reason?: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="reading-links" role="list">
+  {items.map(({ post, reason }) => (
+    <li>
+      <a class="accent-link" href={getPermalink(post.permalink, "post")}>
+        {post.title}
+      </a>
+      {reason && <p>{reason}</p>}
+    </li>
+  ))}
+</ul>
+<style>
+  li + li {
+    margin-top: 0.9rem;
+  }
+  p {
+    color: var(--muted);
+    line-height: 1.55;
+    margin-top: 0.2rem;
+  }
+</style>

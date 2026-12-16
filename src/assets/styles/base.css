@@ -374,7 +374,16 @@ main {
   background: var(--code);
   color: var(--code-ink);
 }
+.article-copy pre {
+  max-inline-size: 100%;
+  overscroll-behavior-inline: contain;
+}
+.article-copy pre:focus-visible {
+  outline-offset: -2px;
+}
 .article-copy .code-sample {
+  position: relative;
+  min-inline-size: 0;
   margin-block: 1.7rem;
 }
 .article-copy .code-sample pre {
@@ -398,8 +407,8 @@ main {
   margin-inline-end: auto;
 }
 .code-toolbar button {
-  min-height: 2.5rem;
-  padding-inline: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.65rem;
   color: var(--code-comment);
   cursor: pointer;
 }
@@ -408,6 +417,13 @@ main {
   text-decoration: underline;
 }
 
+.code-status {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.code-toolbar button {
+  flex-shrink: 0;
+}
 .article-copy .section-permalink {
   display: inline;
 }

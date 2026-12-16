@@ -23,13 +23,23 @@ const sentence = new Intl.Segmenter("en", { granularity: "sentence" });
 
 <ul class:list={["post-rows", { "with-summary": showSummary }]} role="list">
   {posts.map((post) => {
+    const sitecoreHeadless =
+      post.tags?.includes("sitecore") && post.tags.some((tag) => tag === "jss" || tag === "headless");
     const index = searchable
       ? {
           "data-post-row": true,
+          "data-title": post.title,
           "data-topics": getPostTopics(post)
             .map(({ id }) => id)
             .join(" "),
-          "data-search": [post.title, post.description, post.excerpt, post.category, ...(post.tags ?? [])].join(" "),
+          "data-search": [
+            post.title,
+            post.description,
+            post.excerpt,
+            post.category,
+            sitecoreHeadless ? "SitecoreAI" : "",
+            ...(post.tags ?? []),
+          ].join(" "),
         }
       : {};
     const description = post.description || post.excerpt;

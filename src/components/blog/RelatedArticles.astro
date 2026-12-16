@@ -1,52 +1,41 @@
 ---
+import { BLOG } from "~/config.mjs";
+import ReadingLinks from "~/components/blog/ReadingLinks.astro";
 import type { Post } from "~/types";
 import { fetchPosts } from "~/utils/blog";
-import PostRows from "~/components/blog/PostRows.astro";
+import { nextReading } from "~/utils/reading";
 
 interface Props {
   currentPost: Post;
-  maxArticles?: number;
 }
 
-const { currentPost, maxArticles = 3 } = Astro.props;
-
-// Get all published posts (already filtered by fetchPosts)
-const allPosts = await fetchPosts();
-
-// Calculate tag similarity for each post
-interface PostWithScore {
-  post: Post;
-  score: number;
-}
-
-const currentTags = currentPost.tags || [];
-
-const relatedPosts: PostWithScore[] = allPosts
-  .filter((post) => post.id !== currentPost.id) // Exclude current post
-  .map((post) => {
-    const postTags = post.tags || [];
-
-    // Calculate intersection (matching tags)
-    const matchingTags = currentTags.filter((tag) => postTags.includes(tag));
-
-    // Score is the number of matching tags
-    const score = matchingTags.length;
-
-    return {
-      post,
-      score,
-    };
-  })
-  .filter((item) => item.score > 0) // Only include posts with at least 1 matching tag
-  .sort((a, b) => b.score - a.score) // Sort by score descending
-  .slice(0, maxArticles); // Limit to maxArticles
+const { currentPost } = Astro.props;
+const candidates = BLOG.post.disabled ? [] : await fetchPosts();
+const curated = (nextReading[currentPost.slug] ?? []).flatMap(({ slug, reason }) => {
+  const post = candidates.find((candidate) => candidate.slug === slug && candidate.id !== currentPost.id);
+  return post ? [{ post, reason }] : [];
+});
+const tags = new Set(currentPost.tags);
+const related =
+  curated.length > 0
+    ? curated
+    : candidates
+        .filter(({ id }) => id !== currentPost.id)
+        .map((post) => ({
+          post,
+          reason: post.description || post.excerpt,
+          score: (post.tags ?? []).filter((tag) => tags.has(tag)).length,
+        }))
+        .filter(({ score }) => score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 2);
 ---
 
-{relatedPosts.length > 0 && (
+{related.length > 0 && (
   <aside class="mt-12 border-t border-[var(--rule)] pt-6" aria-labelledby="related-articles-heading">
     <h2 id="related-articles-heading" class="section-title mb-4">
-      Related articles
+      {curated.length ? "Read next" : "Related articles"}
     </h2>
-    <PostRows posts={relatedPosts.map(({ post }) => post)} />
+    <ReadingLinks items={related} />
   </aside>
 )}
