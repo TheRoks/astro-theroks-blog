@@ -1,0 +1,43 @@
+---
+import type { Post } from "~/types";
+
+interface Props {
+  headings: NonNullable<Post["headings"]>;
+}
+const { headings } = Astro.props;
+---
+
+<ul role="list">
+  {headings.map(({ slug, text }) => (
+    <li>
+      <a href={`#${slug}`}>{text}</a>
+    </li>
+  ))}
+</ul>
+<style>
+  ul {
+    margin-top: 0.5rem;
+  }
+  a {
+    display: block;
+    min-height: 2.75rem;
+    align-content: center;
+    padding: 0.5rem 0.85rem;
+    color: var(--muted);
+    border-inline-start: 2px solid var(--rule);
+    line-height: 1.4;
+    font-size: 0.9rem;
+  }
+  a:hover,
+  a[aria-current] {
+    color: var(--accent);
+  }
+  a[aria-current] {
+    border-color: currentColor;
+    font-weight: 650;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+</style>

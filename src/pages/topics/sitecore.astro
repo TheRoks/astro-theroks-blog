@@ -1,8 +1,16 @@
 ---
+import { Icon } from "astro-icon/components";
+import { SITE } from "~/config.mjs";
 import Layout from "~/layouts/PageLayout.astro";
 import { getPermalink } from "~/utils/permalinks";
 
+const index = getPermalink("topics");
 const meta = {
+  breadcrumbs: [
+    { name: "Home", url: SITE.origin },
+    { name: "Topics", url: new URL(index, SITE.origin).toString() },
+    { name: "Sitecore development guides", url: Astro.url.href },
+  ],
   title: "Sitecore development guides",
   description: "Practical Sitecore guides for headless content delivery, Items as Resources, and .NET code quality.",
 };
@@ -32,30 +40,55 @@ const guides = [
 ---
 
 <Layout {meta}>
-  <section class="mx-auto max-w-4xl px-6 py-12 sm:px-8">
-    <a class="underline" href={getPermalink("topics")}>
-      All topics
-    </a>
-    <h1 class="mt-4 font-heading text-4xl font-bold tracking-tight">Sitecore development guides</h1>
-    <p class="mt-4">
-      Find practical examples for delivering content through Sitecore Layout Service, maintaining Sitecore
-      installations, and writing testable Sitecore code. Choose a guide based on what you need to do.
-    </p>
-    {guides.map(({ task, slug, title, description }) => (
-      <section class="mt-8">
-        <h2 class="font-heading text-2xl font-bold">{task}</h2>
-        <p class="mt-2">
-          <a class="underline" href={getPermalink(slug, "post")}>
-            {title}
-          </a>
-        </p>
-        <p class="mt-2">{description}</p>
-      </section>
-    ))}
-    <p class="mt-8">
-      <a class="underline" href={getPermalink("sitecore", "tag")}>
-        Browse all Sitecore posts
+  <section class="wrap spaced">
+    <header>
+      <div>
+        <a class="accent-link" href={index}>
+          <Icon name="tabler:arrow-left" aria-hidden="true" /> All topics
+        </a>
+        <h1 class="display-title">Sitecore development guides</h1>
+        <p class="lead">Practical guides to headless content delivery, Sitecore maintenance and .NET code quality.</p>
+      </div>
+    </header>
+    <div class="section-bar">
+      <h2 class="section-title">Choose a task</h2>
+      <a class="accent-link" href={getPermalink("sitecore", "tag")}>
+        All Sitecore posts <Icon name="tabler:arrow-right" aria-hidden="true" />
       </a>
-    </p>
+    </div>
+    <ul class="guide-list" role="list">
+      {guides.map(({ task, slug, title, description }) => (
+        <li>
+          <h3>{task}</h3>
+          <div>
+            <a class="accent-link" href={getPermalink(slug, "post")}>
+              {title} <Icon name="tabler:arrow-right" aria-hidden="true" />
+            </a>
+            <p>{description}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   </section>
 </Layout>
+<style>
+  header {
+    margin-bottom: clamp(2rem, 5vw, 4rem);
+  }
+  .display-title {
+    margin-block: 1rem 0.75rem;
+  }
+  .guide-list li {
+    display: grid;
+    gap: 0.3rem 2rem;
+    padding-block: 1.15rem;
+    border-top: 1px solid var(--rule);
+  }
+  .guide-list h3 {
+    font-weight: 670;
+  }
+  .guide-list p {
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+</style>

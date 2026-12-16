@@ -1,0 +1,252 @@
+---
+import { Icon } from "astro-icon/components";
+import PostRows from "~/components/blog/PostRows.astro";
+import type { Post } from "~/types";
+import { topics } from "~/utils/topics";
+import { getBlogPermalink, getPermalink } from "~/utils/permalinks";
+
+interface Props {
+  posts: Post[];
+  mode?: "home" | "search";
+}
+const { posts, mode = "search" } = Astro.props;
+const isHome = mode === "home";
+const groups = Object.groupBy(posts, ({ publishDate }) => String(publishDate.getUTCFullYear()));
+const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
+---
+
+<div class="section-bar">
+  <h1 class="section-title">All posts</h1>
+  {isHome && (
+    <a class="accent-link archive-search" href={`${getBlogPermalink()}#search`}>
+      Search posts
+    </a>
+  )}
+</div>
+
+<post-archive class="archive">
+  {!isHome && (
+    <>
+      <div id="search" class="search" role="search" hidden>
+        <label for="archive-query">
+          <Icon name="tabler:search" aria-hidden="true" />
+          <span class="sr-only">Search articles</span>
+        </label>
+        <input id="archive-query" type="search" placeholder="Search articles" autocomplete="off" />
+      </div>
+    </>
+  )}
+  {!isHome && (
+    <>
+      <fieldset class="filters" hidden>
+        <legend class="sr-only">Filter by topic</legend>
+        {[{ id: "", label: "All" }, ...topics].map(({ id, label }) => (
+          <label>
+            <input class="sr-only" type="radio" name="topic" value={id} checked={id === ""} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </fieldset>
+      <details class="year-jump">
+        <summary>Jump to year</summary>
+        <nav aria-label="Archive years">
+          {years.map((year) => (
+            <a href={`#year-${year}`}>{year}</a>
+          ))}
+        </nav>
+      </details>
+      <noscript>
+        <p class="archive-note">
+          <a class="accent-link" href={getPermalink("topics")}>
+            Browse by topic
+          </a>
+        </p>
+      </noscript>
+      <p class="archive-note" role="status" data-results></p>
+      <ul class="search-results" data-ranked role="list" hidden></ul>
+      <p class="archive-note" data-empty hidden>
+        No articles match. Try another search or choose a different topic.
+      </p>
+    </>
+  )}
+  {years.map((year) => (
+    <section class="year-group" data-year aria-labelledby={`year-${year}`}>
+      <h2 class="year" id={`year-${year}`}>
+        {year}
+      </h2>
+      <PostRows posts={groups[year] ?? []} shortDates showSummary={isHome} searchable={!isHome} />
+    </section>
+  ))}
+</post-archive>
+
+<script>
+  import { normalizeSearch, scoreArchiveMatch } from "~/utils/archive-search";
+
+  class PostArchive extends HTMLElement {
+    connectedCallback() {
+      const search = this.querySelector<HTMLElement>(".search");
+      const input = this.querySelector<HTMLInputElement>("input[type=search]");
+      const filters = this.querySelector<HTMLFieldSetElement>("fieldset");
+      const jump = this.querySelector<HTMLElement>(".year-jump");
+      const results = this.querySelector<HTMLElement>("[data-results]");
+      const ranked = this.querySelector<HTMLUListElement>("[data-ranked]");
+      const empty = this.querySelector<HTMLElement>("[data-empty]");
+      if (!search || !input || !filters || !jump || !results || !ranked || !empty) return;
+
+      const groups = Array.from(this.querySelectorAll<HTMLElement>("[data-year]"), (element) => ({
+        element,
+        posts: Array.from(element.querySelectorAll<HTMLElement>("[data-post-row]"), (post) => ({
+          post,
+          topics: post.dataset.topics?.split(" ") ?? [],
+          title: normalizeSearch(post.dataset.title ?? ""),
+          text: normalizeSearch(post.dataset.search ?? ""),
+        })),
+      }));
+      const date = new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+
+      const filter = () => {
+        const query = normalizeSearch(input.value);
+        const words = [...new Set(query.split(" ").filter(Boolean))];
+        const topic = filters.querySelector<HTMLInputElement>("input:checked")?.value;
+        const matches: { post: HTMLElement; score: number }[] = [];
+        for (const { element, posts } of groups) {
+          let count = 0;
+          for (const { post, topics, title, text } of posts) {
+            const score =
+              topic && !topics.includes(topic) ? 0 : query ? scoreArchiveMatch(title, text, query, words) : 1;
+            post.hidden = !score;
+            if (score) {
+              matches.push({ post, score });
+              count++;
+            }
+          }
+          element.hidden = Boolean(query) || count === 0;
+        }
+
+        ranked.replaceChildren();
+        ranked.hidden = !query || matches.length === 0;
+        if (!ranked.hidden) {
+          // The original rows are in reverse chronological order, also the tie-break for equal scores.
+          for (const { post } of matches.sort((a, b) => b.score - a.score)) {
+            const result = post.cloneNode(true) as HTMLElement;
+            result.removeAttribute("data-post-row");
+            const time = result.querySelector("time");
+            if (time) time.textContent = date.format(new Date(time.dateTime));
+            ranked.append(result);
+          }
+        }
+        const filtering = Boolean(query || topic);
+        const label = `${matches.length} ${matches.length === 1 ? "article" : "articles"}`;
+        results.textContent = filtering ? `${label} found` : "";
+        jump.hidden = filtering;
+        empty.hidden = matches.length > 0;
+      };
+
+      search.hidden = false;
+      filters.hidden = false;
+      input.addEventListener("input", filter);
+      filters.addEventListener("change", filter);
+
+      const focusSearch = () => {
+        if (window.location.hash === "#search") input.focus();
+      };
+      focusSearch();
+      window.addEventListener("hashchange", focusSearch);
+      if (input.value || filters.querySelector<HTMLInputElement>("input:checked")?.value) filter();
+    }
+  }
+
+  customElements.define("post-archive", PostArchive);
+</script>
+
+<style>
+  .archive {
+    display: block;
+  }
+  .archive-search {
+    font-size: 0.9rem;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: min(100%, 19rem);
+    border-bottom: 1px solid var(--muted);
+  }
+  .search [data-icon] {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding-block: 0.65rem;
+  }
+  .search input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.45rem;
+    margin-block: 1rem 0.85rem;
+  }
+  .filters label {
+    cursor: pointer;
+  }
+  .filters span {
+    display: block;
+    padding-block: 0.55rem;
+    border-bottom: 2px solid transparent;
+  }
+  .filters input:checked + span {
+    color: var(--accent);
+    border-color: currentColor;
+  }
+  .filters input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .year-jump {
+    color: var(--muted);
+    margin-block: 1rem;
+    font-size: 0.9rem;
+  }
+  summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+  .year-jump nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+  }
+  .year-jump nav a {
+    padding-block: 0.5rem;
+    text-decoration: underline;
+  }
+  [data-results]:empty {
+    margin: 0;
+  }
+  .archive-note {
+    margin-block: 1.2rem;
+  }
+  .year-group {
+    margin-top: 1.65rem;
+  }
+  .year-group + .year-group {
+    margin-top: 2.6rem;
+  }
+  .year {
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 620;
+    margin-bottom: 0.85rem;
+  }
+</style>

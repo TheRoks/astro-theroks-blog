@@ -113,9 +113,8 @@ gtag("config", ${JSON.stringify(SITE.googleAnalyticsId)});`;
 
 <!-- {SITE.splitbeeAnalytics?.enabled && <SplitbeeAnalytics {...SITE.splitbeeAnalytics} />} -->
 
-<link rel="shortcut icon" href={getAsset("/icon.png")} />
-<link rel="icon" type="image/svg+xml" href={getAsset("/icon.png")} />
-<link rel="mask-icon" href={getAsset("/icon.png")} color="#8D46E7" />
+<link rel="icon" type="image/svg+xml" href={getAsset("/assets/theroks.svg")} />
+<link rel="alternate" type="application/rss+xml" title="TheRoks RSS feed" href={getAsset("/rss.xml")} />
 <script
   is:inline
   defer

@@ -1,0 +1,99 @@
+---
+import { BLOG } from "~/config.mjs";
+import { getPermalink } from "~/utils/permalinks";
+import { getPostTopics } from "~/utils/topics";
+import type { Post } from "~/types";
+
+interface Props {
+  posts: Post[];
+  shortDates?: boolean;
+  showSummary?: boolean;
+  searchable?: boolean;
+}
+
+const { posts, shortDates = false, showSummary = false, searchable = false } = Astro.props;
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: shortDates ? undefined : "numeric",
+  timeZone: "UTC",
+});
+const sentence = new Intl.Segmenter("en", { granularity: "sentence" });
+---
+
+<ul class:list={["post-rows", { "with-summary": showSummary }]} role="list">
+  {posts.map((post) => {
+    const sitecoreHeadless =
+      post.tags?.includes("sitecore") && post.tags.some((tag) => tag === "jss" || tag === "headless");
+    const index = searchable
+      ? {
+          "data-post-row": true,
+          "data-title": post.title,
+          "data-topics": getPostTopics(post)
+            .map(({ id }) => id)
+            .join(" "),
+          "data-search": [
+            post.title,
+            post.description,
+            post.excerpt,
+            post.category,
+            sitecoreHeadless ? "SitecoreAI" : "",
+            ...(post.tags ?? []),
+          ].join(" "),
+        }
+      : {};
+    const description = post.description || post.excerpt;
+    const summary =
+      showSummary && description
+        ? sentence.segment(description)[Symbol.iterator]().next().value?.segment.trim()
+        : undefined;
+    return (
+      <li {...index}>
+        {BLOG.post.disabled ? (
+          <span class="post-title">{post.title}</span>
+        ) : (
+          <a class="post-title" href={getPermalink(post.permalink, "post")}>
+            {post.title}
+          </a>
+        )}
+        <time class="metadata" datetime={post.publishDate.toISOString()}>
+          {dateFormat.format(post.publishDate)}
+        </time>
+        {summary && <p>{summary}</p>}
+      </li>
+    );
+  })}
+</ul>
+<style>
+  li + li {
+    margin-top: 1.15rem;
+  }
+  .with-summary li + li {
+    margin-top: 1.65rem;
+  }
+  .post-title {
+    display: inline;
+    font-weight: 660;
+    line-height: 1.4;
+    font-size: clamp(1.075rem, 2.25vw, 1.25rem);
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+  a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+  a:hover,
+  a:focus-visible {
+    text-decoration-thickness: 2px;
+  }
+  time {
+    display: block;
+    margin-top: 0.14rem;
+  }
+  p {
+    margin-top: 0.3rem;
+    line-height: 1.55;
+  }
+</style>

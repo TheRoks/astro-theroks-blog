@@ -1,121 +1,184 @@
 ---
 import { Icon } from "astro-icon/components";
 import { Picture } from "astro:assets";
-
+import ArticleContents from "~/components/blog/ArticleContents.astro";
 import PostTags from "~/components/blog/Tags.astro";
 import RelatedArticles from "~/components/blog/RelatedArticles.astro";
-
-import { BLOG } from "~/config.mjs";
-import { getPermalink } from "~/utils/permalinks";
+import { getHomePermalink, getPermalink } from "~/utils/permalinks";
 import { getFormattedDate } from "~/utils/utils";
-
 import type { Post } from "~/types";
 
-export interface Props {
+interface Props {
   post: Post;
 }
-
 const { post } = Astro.props;
 const author = post.author || "Stefan Roks";
+const headings = (post.headings ?? []).filter(({ depth }) => depth === 2);
+const updated =
+  post.updateDate && post.updateDate.getTime() !== post.publishDate.getTime() ? post.updateDate : undefined;
 ---
 
-<section class="py-8 sm:py-16 lg:py-20 mx-auto">
-  <article>
-    <header class={post.image ? "" : ""}>
-      <div class="flex justify-between flex-col sm:flex-row max-w-3xl mx-auto mt-0 mb-2 px-4 sm:px-6 sm:items-center">
-        <p class="flex flex-wrap gap-x-2 gap-y-1">
-          <Icon name="tabler:clock" class="w-4 h-4 inline-block -mt-0.5 dark:text-gray-400" />
-          <span>
-            <span class="sr-only">Published </span>
-            <time datetime={post.publishDate.toISOString()}>{getFormattedDate(post.publishDate)}</time>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            By{" "}
-            {author === "Stefan Roks" ? (
-              <a class="underline" href={getPermalink("about")}>
-                {author}
-              </a>
-            ) : (
-              author
-            )}
-          </span>
-          {post.updateDate && post.updateDate.getTime() !== post.publishDate.getTime() && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>
-                Last updated <time datetime={post.updateDate.toISOString()}>{getFormattedDate(post.updateDate)}</time>
-              </span>
-            </>
-          )}
-          {post.category && !BLOG?.disabled && !BLOG?.category?.disabled && (
-            <>
-              {" "}
-              ·
-              <a class="capitalize hover:underline" href={getPermalink(post.category, "category")}>
-                {post.category.replaceAll("-", " ")}
-              </a>
-            </>
-          )}
-        </p>
-      </div>
-      <h1 class="px-4 sm:px-6 max-w-3xl mx-auto text-4xl md:text-5xl font-bold leading-tighter tracking-tighter font-heading">
-        {post.title}
-      </h1>
-      <p class="max-w-3xl mx-auto mt-4 mb-8 px-4 sm:px-6 text-xl md:text-2xl text-muted dark:text-slate-400 text-left sm:text-justify">
-        {post.excerpt}
-      </p>
+<article class="wrap spaced article">
+  <header class="article-header">
+    <a class="accent-link" href={getHomePermalink()}>
+      <Icon name="tabler:arrow-left" aria-hidden="true" /> All posts
+    </a>
+    <h1 class="display-title">{post.title}</h1>
+    <p class="metadata byline">
+      {author === "Stefan Roks" ? <a href={getPermalink("about")}>{author}</a> : <span>{author}</span>}
+      <span aria-hidden="true">·</span>
+      <time datetime={post.publishDate.toISOString()}>{getFormattedDate(post.publishDate)}</time>
+      {updated && (
+        <span>
+          Updated <time datetime={updated.toISOString()}>{getFormattedDate(updated)}</time>
+        </span>
+      )}
+    </p>
+  </header>
 
-      {post.image ? (
-        typeof post.image === "string" ? (
-          <Picture
-            src={post.image}
-            width={1200}
-            height={675}
-            class="max-w-full lg:max-w-6xl mx-auto mb-6 sm:rounded-md bg-gray-400 dark:bg-slate-700"
-            alt={post.description || ""}
-            pictureAttributes={{}}
-          />
-        ) : (
-          <Picture
-            src={post.image}
-            class="max-w-full lg:max-w-6xl mx-auto mb-6 sm:rounded-md bg-gray-400 dark:bg-slate-700"
-            alt={post.description || ""}
-            inferSize
-            pictureAttributes={{}}
-          />
-        )
-      ) : (
-        <div class="max-w-3xl mx-auto px-4 sm:px-6">
-          <div class="border-t dark:border-slate-700" />
-        </div>
-      )}
-    </header>
-    <div class="mx-auto px-6 sm:px-6 max-w-3xl prose prose-lg lg:prose-xl dark:prose-invert dark:prose-headings:text-slate-300 prose-headings:font-heading prose-headings:leading-tighter prose-headings:tracking-tighter prose-headings:font-bold prose-a:text-primary dark:prose-a:text-blue-400 prose-img:rounded-md prose-img:shadow-lg mt-8">
-      {post.Content ? (
-        <>
-          {/* @ts-ignore */}
-          <post.Content />
-        </>
-      ) : (
-        <Fragment set:html={post.content} />
-      )}
-    </div>
-    <div class="mx-auto px-6 sm:px-6 max-w-3xl mt-8 flex justify-between flex-col sm:flex-row">
-      {post.tags?.some((tag) => tag.toLowerCase() === "sitecore") && (
-        <p class="mb-4">
-          <a class="underline" href={getPermalink("topics/sitecore")}>
-            Explore Sitecore development guides
-          </a>
-        </p>
-      )}
-      <PostTags tags={post.tags} class="mr-5" />
-      <!-- <SocialShare url={url} text={post.title} class="mt-5 sm:mt-1 align-middle text-gray-500 dark:text-slate-600" /> -->
-    </div>
-  </article>
-
-  <!-- Related Articles based on tag matching -->
-  <div class="mx-auto px-6 sm:px-6 max-w-3xl">
-    <RelatedArticles currentPost={post} />
+  {headings.length > 0 && (
+    <details class="article-contents">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ArticleContents {headings} />
+      </nav>
+    </details>
+  )}
+  {post.image &&
+    (typeof post.image === "string" ? (
+      <Picture src={post.image} width={1200} height={675} alt={post.description || post.title} class="cover" />
+    ) : (
+      <Picture src={post.image} inferSize alt={post.description || post.title} class="cover" />
+    ))}
+  <div class="prose article-copy" data-article-copy>
+    {post.Content ? (
+      // @ts-ignore
+      <post.Content />
+    ) : (
+      <Fragment set:html={post.content} />
+    )}
   </div>
-</section>
+  <footer class="article-footer">
+    <PostTags tags={post.tags} />
+    <a class="accent-link" href={getHomePermalink()}>
+      <Icon name="tabler:arrow-left" aria-hidden="true" /> All posts
+    </a>
+  </footer>
+  <RelatedArticles currentPost={post} />
+</article>
+
+<script>
+  const content = document.querySelector<HTMLElement>("[data-article-copy]");
+  const languageLabels: Record<string, string> = {
+    csharp: "C#",
+    javascript: "JavaScript",
+    json: "JSON",
+    typescript: "TypeScript",
+    xml: "XML",
+    yaml: "YAML",
+  };
+
+  const contents = document.querySelector<HTMLDetailsElement>(".article-contents");
+  contents?.addEventListener("click", (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element).closest("a[href^='#']");
+    const id = link?.getAttribute("href")?.slice(1);
+    const heading = id && document.getElementById(id);
+    if (heading) {
+      contents.open = false;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  });
+
+  if (content) {
+    content.querySelectorAll<HTMLElement>("pre").forEach((pre) => {
+      const code = pre.querySelector("code");
+      if (!code) return;
+      pre.tabIndex = 0;
+      pre.setAttribute("role", "region");
+      const language = pre.dataset.language;
+      const labelText =
+        language && language !== "text" && language !== "plaintext" ? (languageLabels[language] ?? language) : "";
+      pre.setAttribute("aria-label", labelText ? `${labelText} code sample` : "Code sample");
+
+      if (!navigator.clipboard?.writeText) return;
+      const frame = document.createElement("div");
+      frame.className = "code-sample";
+      const toolbar = document.createElement("div");
+      toolbar.className = "code-toolbar";
+      if (labelText) {
+        const label = document.createElement("span");
+        label.className = "code-language";
+        label.textContent = labelText;
+        toolbar.append(label);
+      }
+      const status = document.createElement("span");
+      status.setAttribute("role", "status");
+      status.className = "code-status";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Copy code";
+      let clearStatus = 0;
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent.trimEnd());
+          status.textContent = "Copied";
+        } catch {
+          status.textContent = "Select the code to copy it.";
+        }
+        window.clearTimeout(clearStatus);
+        clearStatus = window.setTimeout(() => {
+          status.textContent = "";
+        }, 3000);
+      });
+      pre.before(frame);
+      toolbar.append(status, button);
+      frame.append(toolbar, pre);
+    });
+  }
+</script>
+
+<style>
+  .article-header {
+    margin-bottom: 1.5rem;
+  }
+  .article-header .display-title {
+    margin-block: 0.9rem 0.75rem;
+  }
+  .byline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem 0.55rem;
+  }
+  .byline a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .cover {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 24rem;
+    margin-block: 1.75rem;
+  }
+  .article-contents {
+    margin-bottom: 1.5rem;
+  }
+  .article-contents summary {
+    cursor: pointer;
+    width: fit-content;
+    color: var(--accent);
+    min-height: 2.75rem;
+    padding-block: 0.65rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .article-footer {
+    display: grid;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+</style>

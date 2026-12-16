@@ -3,7 +3,6 @@ import { BLOG, SITE } from "~/config.mjs";
 
 import Layout from "~/layouts/PageLayout.astro";
 import SinglePost from "~/components/blog/SinglePost.astro";
-import ToBlogLink from "~/components/blog/ToBlogLink.astro";
 
 import { getCanonical, getPermalink, getBlogPermalink } from "~/utils/permalinks";
 import { fetchPosts } from "~/utils/blog";
@@ -64,6 +63,5 @@ const meta: MetaSEO = {
 ---
 
 <Layout {meta}>
-  <SinglePost post={{ ...post, image: imageForMeta || undefined }} />
-  <ToBlogLink />
+  <SinglePost post={{ ...post, image: imageForMetaCandidate || undefined }} />
 </Layout>

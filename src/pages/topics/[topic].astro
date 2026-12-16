@@ -1,0 +1,74 @@
+---
+import { Icon } from "astro-icon/components";
+import type { GetStaticPaths } from "astro";
+import Layout from "~/layouts/PageLayout.astro";
+import ReadingLinks from "~/components/blog/ReadingLinks.astro";
+import PostRows from "~/components/blog/PostRows.astro";
+import { SITE } from "~/config.mjs";
+import { fetchPosts } from "~/utils/blog";
+import { getPermalink } from "~/utils/permalinks";
+import { topicReading } from "~/utils/reading";
+import { getPostTopics, getTopicLink, topics } from "~/utils/topics";
+
+export const getStaticPaths = (() =>
+  topics
+    .filter(({ id }) => id !== "sitecore")
+    .map((topic) => ({ params: { topic: topic.id }, props: { topic } }))) satisfies GetStaticPaths;
+
+const { topic } = Astro.props;
+const allPosts = await fetchPosts();
+const startingPoints = (topicReading[topic.id] ?? []).flatMap(({ slug, reason }) => {
+  const post = allPosts.find((candidate) => candidate.slug === slug);
+  return post ? [{ post, reason }] : [];
+});
+const featured = new Set(startingPoints.map(({ post }) => post.id));
+const posts = allPosts.filter((post) => !featured.has(post.id) && getPostTopics(post).includes(topic));
+const index = getPermalink("topics");
+const meta = {
+  title: topic.name,
+  description: topic.description,
+  breadcrumbs: [
+    { name: "Home", url: SITE.origin },
+    { name: "Topics", url: new URL(index, SITE.origin).toString() },
+    { name: topic.name, url: new URL(getTopicLink(topic), SITE.origin).toString() },
+  ],
+};
+---
+
+<Layout {meta}>
+  <section class="wrap spaced">
+    <div class="topic-intro">
+      <div>
+        <a class="accent-link" href={index}>
+          <Icon name="tabler:arrow-left" aria-hidden="true" /> All topics
+        </a>
+        <h1 class="display-title">{topic.name}</h1>
+        <p class="lead">{topic.description}</p>
+      </div>
+    </div>
+    {startingPoints.length > 0 && (
+      <section class="starting-points">
+        <h2 class="section-title">Start here</h2>
+        <ReadingLinks items={startingPoints} />
+      </section>
+    )}
+    {posts.length > 0 && (
+      <>
+        <h2 class="section-title">{startingPoints.length ? "More articles" : "Articles"}</h2>
+        <PostRows posts={posts} />
+      </>
+    )}
+  </section>
+</Layout>
+<style>
+  .topic-intro,
+  .starting-points {
+    margin-bottom: clamp(2rem, 5vw, 4rem);
+  }
+  .display-title {
+    margin-block: 1rem 0.75rem;
+  }
+  .section-title {
+    margin-bottom: 1rem;
+  }
+</style>

@@ -1,9 +1,7 @@
-import type { ComponentProps } from "astro/types";
+import type { render } from "astro:content";
 import type { ImageMetadata } from "astro";
 
-// With Content Layer API, we use the render() function which returns { Content, headings, remarkPluginFrontmatter }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type PostContentComponent = ComponentProps<any>;
+export type PostContentComponent = Awaited<ReturnType<typeof render>>["Content"];
 
 // Image type returned by Astro's image() helper.
 export type AstroImage = ImageMetadata;
@@ -31,6 +29,7 @@ export interface Post {
   author?: string;
 
   Content: PostContentComponent;
+  headings?: { depth: number; slug: string; text: string }[];
   content?: string;
 }
 

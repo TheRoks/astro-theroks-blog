@@ -28,9 +28,7 @@ export default defineConfig({
 
   output: "static",
 
-  image: {
-    domains: ["images.unsplash.com"],
-  },
+  // Keep third-party article images browser-loaded so static builds do not depend on their availability.
 
   // Enable prefetching for faster navigation
   prefetch: {
@@ -87,15 +85,14 @@ export default defineConfig({
     ),
 
     compress({
-      css: true,
-      html: {
-        removeAttributeQuotes: false,
+      CSS: true,
+      HTML: {
+        "html-minifier-terser": { removeAttributeQuotes: false },
       },
-      img: false,
-      js: true,
-      svg: false,
-
-      logger: 1,
+      Image: false,
+      JavaScript: true,
+      SVG: false,
+      Logger: 1,
     }),
   ],
 
@@ -107,6 +104,7 @@ export default defineConfig({
           rehypeAutolinkHeadings,
           {
             behavior: "append",
+            properties: { ariaLabel: "Link to this section", className: ["section-permalink"] },
             content: {
               type: "element",
               tagName: "span",
@@ -115,7 +113,7 @@ export default defineConfig({
                 {
                   type: "element",
                   tagName: "img",
-                  properties: { src: "/assets/link.svg", width: "16px", height: "16px" },
+                  properties: { src: "/assets/link.svg", width: "16px", height: "16px", alt: "" },
                   children: [],
                 },
               ],
@@ -143,14 +141,8 @@ export default defineConfig({
       ],
     }),
     shikiConfig: {
-      // Choose from Shiki's built-in themes (or add your own)
-      // https://github.com/shikijs/shiki/blob/main/docs/themes.md
-      theme: "github-dark-high-contrast",
-      // Add custom languages
-      // Note: Shiki has countless langs built-in, including .astro!
-      // https://github.com/shikijs/shiki/blob/main/docs/languages.md
-      langs: [],
-      // Enable word wrap to prevent horizontal scrolling
+      // Let the page theme supply the token colours and code surface.
+      theme: "css-variables",
       wrap: false,
     },
   },
