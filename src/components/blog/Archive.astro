@@ -1,0 +1,240 @@
+---
+import { Icon } from "astro-icon/components";
+import PostRows from "~/components/blog/PostRows.astro";
+import type { Post } from "~/types";
+import { topics } from "~/utils/topics";
+import { getPermalink } from "~/utils/permalinks";
+
+interface Props {
+  posts: Post[];
+}
+const { posts } = Astro.props;
+const groups = Object.groupBy(posts, ({ publishDate }) => String(publishDate.getUTCFullYear()));
+const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
+---
+
+<post-archive class="archive">
+  <header class="archive-header">
+    <div class="archive-title">
+      <h1 class="display-title">All posts</h1>
+      <span class="metadata" data-count>
+        {posts.length} articles
+      </span>
+    </div>
+    <div id="search" class="search" role="search" hidden>
+      <label for="archive-query">
+        <Icon name="tabler:search" aria-hidden="true" />
+        <span class="sr-only">Search articles</span>
+      </label>
+      <input id="archive-query" type="search" placeholder="Search articles" autocomplete="off" />
+    </div>
+  </header>
+
+  <fieldset class="filters" hidden>
+    <legend class="sr-only">Filter by topic</legend>
+    {[{ id: "", label: "All" }, ...topics].map(({ id, label }) => (
+      <label>
+        <input class="sr-only" type="radio" name="topic" value={id} checked={id === ""} />
+        <span>{label}</span>
+      </label>
+    ))}
+  </fieldset>
+
+  <details class="year-jump">
+    <summary>Jump to year</summary>
+    <nav aria-label="Archive years">
+      {years.map((year) => (
+        <a href={`#year-${year}`}>{year}</a>
+      ))}
+    </nav>
+  </details>
+  <noscript>
+    <p class="archive-note">
+      <a class="accent-link" href={getPermalink("topics")}>
+        Browse by topic
+      </a>
+    </p>
+  </noscript>
+
+  <p class="sr-only" role="status" data-results></p>
+  <p class="archive-note" data-empty hidden>
+    No articles match. Try another search or choose a different topic.
+  </p>
+  {years.map((year) => (
+    <section class="year-group" data-year aria-labelledby={`year-${year}`}>
+      <h2 class="year" id={`year-${year}`}>
+        {year}
+      </h2>
+      <PostRows posts={groups[year] ?? []} shortDates />
+    </section>
+  ))}
+</post-archive>
+
+<script>
+  class PostArchive extends HTMLElement {
+    connectedCallback() {
+      const search = this.querySelector<HTMLElement>(".search");
+      const input = this.querySelector<HTMLInputElement>("input[type=search]");
+      const filters = this.querySelector<HTMLFieldSetElement>("fieldset");
+      const jump = this.querySelector<HTMLElement>(".year-jump");
+      const count = this.querySelector<HTMLElement>("[data-count]");
+      const results = this.querySelector<HTMLElement>("[data-results]");
+      const empty = this.querySelector<HTMLElement>("[data-empty]");
+      if (!search || !input || !filters || !jump || !count || !results || !empty) return;
+
+      const groups = Array.from(this.querySelectorAll<HTMLElement>("[data-year]"), (element) => ({
+        element,
+        posts: Array.from(element.querySelectorAll<HTMLElement>("[data-post-row]"), (post) => ({
+          post,
+          topics: post.dataset.topics?.split(" ") ?? [],
+          text: post.dataset.search?.toLowerCase() ?? "",
+        })),
+      }));
+
+      const filter = () => {
+        const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        const topic = filters.querySelector<HTMLInputElement>("input:checked")?.value;
+        let total = 0;
+        for (const { element, posts } of groups) {
+          let matches = 0;
+          for (const { post, topics, text } of posts) {
+            const visible = (!topic || topics.includes(topic)) && words.every((word) => text.includes(word));
+            post.hidden = !visible;
+            if (visible) matches++;
+          }
+          total += matches;
+          element.hidden = matches === 0;
+        }
+
+        const label = `${total} ${total === 1 ? "article" : "articles"}`;
+        const filtering = words.length > 0 || Boolean(topic);
+        count.textContent = label;
+        results.textContent = filtering ? `${label} found` : label;
+        jump.hidden = filtering;
+        empty.hidden = total !== 0;
+      };
+
+      search.hidden = false;
+      filters.hidden = false;
+      input.addEventListener("input", filter);
+      filters.addEventListener("change", filter);
+
+      const focusSearch = () => {
+        if (window.location.hash === "#search") input.focus();
+      };
+      focusSearch();
+      window.addEventListener("hashchange", focusSearch);
+      if (input.value || filters.querySelector<HTMLInputElement>("input:checked")?.value) filter();
+    }
+  }
+
+  customElements.define("post-archive", PostArchive);
+</script>
+
+<style>
+  .archive {
+    display: block;
+  }
+  .archive-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.4rem;
+  }
+  .archive-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 1.2rem;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: min(100%, 19rem);
+    border-bottom: 1px solid var(--muted);
+  }
+  .search [data-icon] {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding-block: 0.65rem;
+  }
+  .search input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.45rem;
+    margin-block: 1rem 0.85rem;
+  }
+  .filters label {
+    cursor: pointer;
+  }
+  .filters span {
+    display: block;
+    padding-block: 0.55rem;
+    border-bottom: 2px solid transparent;
+  }
+  .filters input:checked + span {
+    color: var(--accent);
+    border-color: currentColor;
+  }
+  .filters input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .year-jump {
+    color: var(--muted);
+    margin-block: 1rem;
+    font-size: 0.9rem;
+  }
+  summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+  .year-jump nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+  }
+  .year-jump nav a {
+    padding-block: 0.5rem;
+    text-decoration: underline;
+  }
+  .archive-note {
+    margin-block: 1.2rem;
+  }
+  .year-group {
+    border-top: 1px solid var(--rule);
+    padding-block: 1.1rem 0.65rem;
+  }
+  .year {
+    color: var(--accent);
+    font: 680 clamp(1.45rem, 3vw, 2rem) / 1.35 var(--mono);
+  }
+  .year-group :global(li:first-child) {
+    border-top: 0;
+  }
+  @media (min-width: 52rem) {
+    .year-group {
+      display: grid;
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      padding: 0;
+    }
+    .year {
+      padding-block: 1rem;
+    }
+  }
+  @media (max-width: 39.99rem) {
+    .search {
+      width: 100%;
+    }
+  }
+</style>

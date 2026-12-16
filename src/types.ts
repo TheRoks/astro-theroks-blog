@@ -31,6 +31,7 @@ export interface Post {
   author?: string;
 
   Content: PostContentComponent;
+  headings?: { depth: number; slug: string; text: string }[];
   content?: string;
 }
 

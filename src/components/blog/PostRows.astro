@@ -1,0 +1,85 @@
+---
+import { BLOG } from "~/config.mjs";
+import { getPermalink } from "~/utils/permalinks";
+import { getPrimaryTopic, getPostTopics } from "~/utils/topics";
+import type { Post } from "~/types";
+
+interface Props {
+  posts: Post[];
+  shortDates?: boolean;
+  showTopic?: boolean;
+}
+
+const { posts, shortDates = false, showTopic = true } = Astro.props;
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: shortDates ? undefined : "numeric",
+  timeZone: "UTC",
+});
+---
+
+<ul class="post-rows" role="list">
+  {posts.map((post) => {
+    const topic = getPrimaryTopic(post);
+    return (
+      <li
+        data-post-row
+        data-topics={getPostTopics(post)
+          .map(({ id }) => id)
+          .join(" ")}
+        data-search={[post.title, post.description, post.excerpt, post.category, ...(post.tags ?? [])].join(" ")}
+      >
+        <time class="metadata" datetime={post.publishDate.toISOString()}>
+          {dateFormat.format(post.publishDate)}
+        </time>
+        {BLOG.post.disabled ? (
+          <span class="post-title">{post.title}</span>
+        ) : (
+          <a class="post-title" href={getPermalink(post.permalink, "post")}>
+            {post.title}
+          </a>
+        )}
+        {showTopic && topic && <span class="metadata topic">{topic.label}</span>}
+      </li>
+    );
+  })}
+</ul>
+<style>
+  li {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.95rem;
+    border-top: 1px solid var(--rule);
+    align-items: baseline;
+  }
+  .post-title {
+    font-size: clamp(1.05rem, 2vw, 1.3rem);
+    font-weight: 580;
+    line-height: 1.38;
+    overflow-wrap: anywhere;
+  }
+  a:hover,
+  a:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .topic {
+    display: none;
+  }
+
+  @media (min-width: 40rem) {
+    li {
+      grid-template-columns: 7rem minmax(0, 1fr) 6.25rem;
+      padding-block: 1.25rem;
+    }
+    li:not(:has(.topic)) {
+      grid-template-columns: 7rem minmax(0, 1fr);
+    }
+    .topic {
+      display: block;
+      text-align: end;
+    }
+  }
+</style>

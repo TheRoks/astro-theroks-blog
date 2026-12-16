@@ -1,0 +1,29 @@
+---
+import type { Topic } from "~/utils/topics";
+import { getAsset } from "~/utils/permalinks";
+
+interface Props {
+  subject: Topic["id"] | "processor";
+  class?: string;
+}
+
+const { subject, class: className } = Astro.props;
+const light = `url("${getAsset(`/assets/technical/${subject}-light.webp`)}")`;
+const dark = `url("${getAsset(`/assets/technical/${subject}-dark.webp`)}")`;
+---
+
+<div
+  class:list={["technical-art", className]}
+  style={{ "--art-light": light, "--art-dark": dark }}
+  aria-hidden="true"
+></div>
+<style>
+  .technical-art {
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--art-light) center / contain no-repeat;
+  }
+  :global(.dark) .technical-art {
+    background-image: var(--art-dark);
+  }
+</style>

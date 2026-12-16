@@ -1,0 +1,98 @@
+---
+import { Icon } from "astro-icon/components";
+import Layout from "~/layouts/PageLayout.astro";
+import TechnicalArt from "~/components/TechnicalArt.astro";
+import PostRows from "~/components/blog/PostRows.astro";
+import { footerData } from "~/data.js";
+import { findPostsBySlugs } from "~/utils/blog";
+
+const { frontmatter } = Astro.props;
+const meta = { title: frontmatter.title, description: frontmatter.description };
+const posts = await findPostsBySlugs([
+  "auto-switch-node-version-nvmrc",
+  "sitecore-detect-override-on-items-as-resources-and-revert-it",
+]);
+const profiles = ["Github", "LinkedIn", "StackOverflow"].flatMap((label) => {
+  const profile = footerData.socialLinks.find(({ ariaLabel }) => ariaLabel === label);
+  const title = label === "Github" ? "GitHub" : label === "StackOverflow" ? "Stack Overflow" : label;
+  return profile ? [{ title, href: profile.href }] : [];
+});
+---
+
+<Layout {meta}>
+  <section class="wrap spaced">
+    <div class="split-intro about-intro">
+      <div>
+        <h1 class="display-title">
+          Hi, I’m Stefan Roks<span>.</span>
+        </h1>
+        <div class="bio">
+          <slot />
+        </div>
+        <ul class="profiles" role="list">
+          {profiles.map(({ title, href }) => (
+            <li>
+              <a class="accent-link" href={href}>
+                {title} <Icon name="tabler:arrow-up-right" aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <TechnicalArt subject="processor" class="processor" />
+    </div>
+    {posts.length > 0 && (
+      <section>
+        <h2 class="section-title">Selected writing</h2>
+        <PostRows posts={posts} showTopic={false} />
+      </section>
+    )}
+  </section>
+</Layout>
+<style>
+  .about-intro {
+    margin-bottom: clamp(2rem, 5vw, 4rem);
+  }
+  .display-title {
+    text-wrap: initial;
+  }
+  .display-title span {
+    color: var(--accent);
+  }
+  .bio {
+    max-width: 59ch;
+  }
+  .bio :global(p) {
+    margin-top: 1rem;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .bio :global(p:first-child) {
+    font-size: clamp(1.17rem, 2.5vw, 1.67rem);
+    line-height: 1.4;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .profiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.4rem;
+    margin-top: 1.2rem;
+  }
+  .profiles a {
+    display: inline-block;
+    padding-block: 0.4rem;
+  }
+  .processor {
+    max-width: 27rem;
+    justify-self: center;
+  }
+  .section-title {
+    margin-bottom: 0.9rem;
+  }
+  @media (max-width: 47.99rem) {
+    .processor {
+      max-width: 15rem;
+    }
+  }
+</style>

@@ -37,7 +37,7 @@ const generatePermalink = async ({ id, slug, publishDate, category }: PermalinkP
 
 const getNormalizedPost = async (post: CollectionEntry<"post">): Promise<Post> => {
   const { id, data } = post;
-  const { Content } = await render(post);
+  const { Content, headings } = await render(post);
 
   const {
     tags: rawTags = [],
@@ -63,7 +63,8 @@ const getNormalizedPost = async (post: CollectionEntry<"post">): Promise<Post> =
 
     ...rest,
 
-    Content: Content,
+    Content,
+    headings,
     // or 'body' in case you consume from API
 
     permalink: await generatePermalink({ id, slug, publishDate, category }),

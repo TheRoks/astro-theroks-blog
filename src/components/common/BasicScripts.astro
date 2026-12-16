@@ -3,167 +3,31 @@ import { SITE } from "~/config.mjs";
 ---
 
 <script is:inline define:vars={{ defaultTheme: SITE.defaultTheme }}>
-  function applyTheme(theme) {
-    if (theme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  let preferredTheme;
+
+  try {
+    preferredTheme = localStorage.getItem("theme");
+  } catch {
+    // The theme can still be changed for the current page.
   }
 
-  function getPreferredTheme() {
-    if (defaultTheme && defaultTheme.endsWith(":only")) {
-      return defaultTheme.replace(":only", "");
-    }
-
-    const storedTheme = localStorage.getItem("theme");
-    if (storedTheme) {
-      return storedTheme;
-    }
-
-    if (defaultTheme && defaultTheme !== "system") {
-      return defaultTheme;
-    }
-
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  function applyTheme() {
+    const fixed = defaultTheme.endsWith(":only");
+    const theme = fixed ? defaultTheme.replace(":only", "") : preferredTheme || defaultTheme;
+    document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && systemTheme.matches));
   }
 
-  function applyPreferredTheme() {
-    applyTheme(getPreferredTheme());
-  }
-
-  applyPreferredTheme();
-
-  function attachEvent(selector, event, fn) {
-    const matches = typeof selector === "string" ? document.querySelectorAll(selector) : selector;
-    if (matches && matches.length) {
-      matches.forEach((elem) => {
-        const bindingKey = `__awBound${event}`;
-        if (elem[bindingKey]) return;
-
-        elem.addEventListener(event, (e) => fn(e, elem), false);
-        elem[bindingKey] = true;
-      });
+  applyTheme();
+  systemTheme.addEventListener("change", applyTheme);
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-aw-toggle-color-scheme]") || defaultTheme.endsWith(":only")) return;
+    preferredTheme = document.documentElement.classList.contains("dark") ? "light" : "dark";
+    applyTheme();
+    try {
+      localStorage.setItem("theme", preferredTheme);
+    } catch {
+      // Storage can be disabled by the browser.
     }
-  }
-
-  function setupEventListeners() {
-    attachEvent("[data-aw-toggle-menu]", "click", function (_event, elem) {
-      const menu = document.querySelector("#site-navigation");
-      const isOpen = elem.getAttribute("aria-expanded") === "true";
-
-      elem.classList.toggle("expanded");
-      document.body.classList.toggle("overflow-hidden");
-      document.getElementById("header")?.classList.toggle("h-screen");
-      menu?.classList.toggle("hidden");
-      elem.setAttribute("aria-expanded", String(!isOpen));
-    });
-
-    attachEvent([document], "keydown", function (event) {
-      if (event.key !== "Escape") {
-        return;
-      }
-
-      const toggle = document.querySelector("[data-aw-toggle-menu]");
-      if (toggle?.getAttribute("aria-expanded") !== "true") {
-        return;
-      }
-
-      toggle.classList.remove("expanded");
-      toggle.setAttribute("aria-expanded", "false");
-      document.body.classList.remove("overflow-hidden");
-      document.getElementById("header")?.classList.remove("h-screen");
-      document.getElementById("site-navigation")?.classList.add("hidden");
-      toggle.focus();
-    });
-
-    attachEvent("[data-aw-toggle-color-scheme]", "click", function () {
-      if (defaultTheme.endsWith(":only")) {
-        return;
-      }
-      document.documentElement.classList.toggle("dark");
-      localStorage.theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
-    });
-
-    attachEvent("[data-aw-social-share]", "click", function (_, elem) {
-      const network = elem.getAttribute("data-aw-social-share");
-      const url = encodeURIComponent(elem.getAttribute("data-aw-url"));
-      const text = encodeURIComponent(elem.getAttribute("data-aw-text"));
-
-      let href;
-      switch (network) {
-        case "facebook":
-          href = `https://www.facebook.com/sharer.php?u=${url}`;
-          break;
-        case "twitter":
-          href = `https://twitter.com/intent/tweet?url=${url}&text=${text}`;
-          break;
-        case "linkedin":
-          href = `https://www.linkedin.com/shareArticle?mini=true&url=${url}&title=${text}`;
-          break;
-        case "whatsapp":
-          href = `https://wa.me/?text=${text}%20${url}`;
-          break;
-        case "mail":
-          href = `mailto:?subject=%22${text}%22&body=${text}%20${url}`;
-          break;
-
-        default:
-          return;
-      }
-
-      const newlink = document.createElement("a");
-      newlink.target = "_blank";
-      newlink.href = href;
-      newlink.click();
-    });
-  }
-
-  // Set up listeners for normal page loads and after optional View Transitions.
-  setupEventListeners();
-
-  document.addEventListener("astro:page-load", () => {
-    applyPreferredTheme();
-    setupEventListeners();
   });
-
-  window.onload = function () {
-    let lastKnownScrollPosition = window.scrollY;
-    let ticking = true;
-
-    function appyHeaderStylesOnScroll() {
-      const header = document.getElementById("header");
-      if (lastKnownScrollPosition > 60 && !header.classList.contains("scroll")) {
-        document.getElementById("header").classList.add("scroll");
-      } else if (lastKnownScrollPosition <= 60 && header.classList.contains("scroll")) {
-        document.getElementById("header").classList.remove("scroll");
-      }
-      ticking = false;
-    }
-    appyHeaderStylesOnScroll();
-
-    attachEvent([document], "scroll", function () {
-      lastKnownScrollPosition = window.scrollY;
-
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          appyHeaderStylesOnScroll();
-        });
-        ticking = true;
-      }
-    });
-  };
-
-  window.onpageshow = function () {
-    applyPreferredTheme();
-    document.documentElement.classList.add("motion-safe:scroll-smooth");
-    const elem = document.querySelector("[data-aw-toggle-menu]");
-    if (elem) {
-      elem.classList.remove("expanded");
-      elem.setAttribute("aria-expanded", "false");
-    }
-    document.body.classList.remove("overflow-hidden");
-    document.getElementById("header")?.classList.remove("h-screen");
-    document.querySelector("#header nav")?.classList.add("hidden");
-  };
 </script>
