@@ -3,7 +3,6 @@ import { Icon } from "astro-icon/components";
 import type { GetStaticPaths } from "astro";
 import Layout from "~/layouts/PageLayout.astro";
 import PostRows from "~/components/blog/PostRows.astro";
-import TechnicalArt from "~/components/TechnicalArt.astro";
 import { SITE } from "~/config.mjs";
 import { fetchPosts } from "~/utils/blog";
 import { getPermalink } from "~/utils/permalinks";
@@ -30,7 +29,7 @@ const meta = {
 
 <Layout {meta}>
   <section class="wrap spaced">
-    <div class="split-intro topic-intro">
+    <div class="topic-intro">
       <div>
         <a class="accent-link" href={index}>
           <Icon name="tabler:arrow-left" aria-hidden="true" /> All topics
@@ -38,10 +37,9 @@ const meta = {
         <h1 class="display-title">{topic.name}</h1>
         <p class="lead">{topic.description}</p>
       </div>
-      <TechnicalArt subject={topic.id} />
     </div>
     <h2 class="section-title">Articles</h2>
-    <PostRows posts={posts} showTopic={false} />
+    <PostRows posts={posts} />
   </section>
 </Layout>
 <style>
@@ -53,14 +51,5 @@ const meta = {
   }
   .section-title {
     margin-bottom: 1rem;
-  }
-  .topic-intro > :global(.technical-art) {
-    max-width: 17rem;
-    justify-self: center;
-  }
-  @media (max-width: 47.99rem) {
-    .topic-intro > :global(.technical-art) {
-      max-width: 9rem;
-    }
   }
 </style>

@@ -3,15 +3,14 @@ import Layout from "~/layouts/BaseLayout.astro";
 import Header from "~/components/widgets/Header.astro";
 import Footer from "~/components/widgets/Footer.astro";
 
-import { headerData } from "~/data";
-
 import type { MetaSEO } from "~/types";
 
 export interface Props {
   meta?: MetaSEO;
+  showByline?: boolean;
 }
 
-const { meta } = Astro.props;
+const { meta, showByline } = Astro.props;
 ---
 
 <Layout {meta}>
@@ -19,7 +18,7 @@ const { meta } = Astro.props;
     Skip to content
   </a>
   <slot name="header">
-    <Header links={headerData.links.filter(({ text }) => text !== "Home")} />
+    <Header {showByline} />
   </slot>
   <main id="maincontent" tabindex="-1">
     <slot />

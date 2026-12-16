@@ -4,9 +4,7 @@ import { Picture } from "astro:assets";
 import ArticleContents from "~/components/blog/ArticleContents.astro";
 import PostTags from "~/components/blog/Tags.astro";
 import RelatedArticles from "~/components/blog/RelatedArticles.astro";
-import TechnicalArt from "~/components/TechnicalArt.astro";
-import { getBlogPermalink, getPermalink } from "~/utils/permalinks";
-import { getPrimaryTopic, getTopicLink } from "~/utils/topics";
+import { getHomePermalink, getPermalink } from "~/utils/permalinks";
 import { getFormattedDate } from "~/utils/utils";
 import type { Post } from "~/types";
 
@@ -15,136 +13,72 @@ interface Props {
 }
 const { post } = Astro.props;
 const author = post.author || "Stefan Roks";
-const topic = getPrimaryTopic(post);
 const headings = (post.headings ?? []).filter(({ depth }) => depth === 2);
 const updated =
   post.updateDate && post.updateDate.getTime() !== post.publishDate.getTime() ? post.updateDate : undefined;
-const summary =
-  post.slug === "auto-switch-node-version-nvmrc"
-    ? "Make your shell load the right Node.js version when you switch projects on macOS or Windows."
-    : post.excerpt || post.description;
 ---
 
-<article class="wrap spaced article" data-article>
-  <div class="reading-progress" aria-hidden="true">
-    <div></div>
-  </div>
-  <header class:list={["article-header", { "split-intro": !post.image && topic }]}>
-    <div>
-      <a class="accent-link" href={topic ? getTopicLink(topic) : getBlogPermalink()}>
-        <Icon name="tabler:arrow-left" aria-hidden="true" /> {topic?.name ?? "All posts"}
-      </a>
-      <h1 class="display-title">{post.title}</h1>
-      {summary && <p class="lead">{summary}</p>}
-      <p class="metadata byline">
-        {author === "Stefan Roks" ? <a href={getPermalink("about")}>{author}</a> : <span>{author}</span>}
-        <span aria-hidden="true">·</span>
-        <time datetime={post.publishDate.toISOString()}>{getFormattedDate(post.publishDate)}</time>
-        {updated && (
-          <span>
-            Updated <time datetime={updated.toISOString()}>{getFormattedDate(updated)}</time>
-          </span>
-        )}
-      </p>
-    </div>
-    {!post.image && topic && <TechnicalArt subject={topic.id} class="article-art" />}
+<article class="wrap spaced article">
+  <header class="article-header">
+    <a class="accent-link" href={getHomePermalink()}>
+      <Icon name="tabler:arrow-left" aria-hidden="true" /> All posts
+    </a>
+    <h1 class="display-title">{post.title}</h1>
+    <p class="metadata byline">
+      {author === "Stefan Roks" ? <a href={getPermalink("about")}>{author}</a> : <span>{author}</span>}
+      <span aria-hidden="true">·</span>
+      <time datetime={post.publishDate.toISOString()}>{getFormattedDate(post.publishDate)}</time>
+      {updated && (
+        <span>
+          Updated <time datetime={updated.toISOString()}>{getFormattedDate(updated)}</time>
+        </span>
+      )}
+    </p>
   </header>
 
-  <div class:list={["article-grid", { "with-contents": headings.length > 0 }]}>
-    {headings.length > 0 && (
-      <>
-        <details class="mobile-contents" data-contents>
-          <summary>On this page</summary>
-          <ArticleContents {headings} />
-        </details>
-        <nav class="desktop-contents" aria-label="On this page" data-contents>
-          <p>On this page</p>
-          <ArticleContents {headings} />
-        </nav>
-      </>
+  {headings.length > 0 && (
+    <details class="article-contents">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ArticleContents {headings} />
+      </nav>
+    </details>
+  )}
+  {post.image &&
+    (typeof post.image === "string" ? (
+      <Picture src={post.image} width={1200} height={675} alt={post.description || post.title} class="cover" />
+    ) : (
+      <Picture src={post.image} inferSize alt={post.description || post.title} class="cover" />
+    ))}
+  <div class="prose article-copy" data-article-copy>
+    {post.Content ? (
+      // @ts-ignore
+      <post.Content />
+    ) : (
+      <Fragment set:html={post.content} />
     )}
-    <div class="article-column">
-      {post.image &&
-        (typeof post.image === "string" ? (
-          <Picture src={post.image} width={1200} height={675} alt={post.description || post.title} class="cover" />
-        ) : (
-          <Picture src={post.image} inferSize alt={post.description || post.title} class="cover" />
-        ))}
-      <div class="prose article-copy" data-article-copy>
-        {post.Content ? (
-          // @ts-ignore
-          <post.Content />
-        ) : (
-          <Fragment set:html={post.content} />
-        )}
-      </div>
-      <footer class="article-footer">
-        <PostTags tags={post.tags} />
-        <a class="accent-link" href={getBlogPermalink()}>
-          <Icon name="tabler:arrow-left" aria-hidden="true" /> All posts
-        </a>
-      </footer>
-    </div>
   </div>
+  <footer class="article-footer">
+    <PostTags tags={post.tags} />
+    <a class="accent-link" href={getHomePermalink()}>
+      <Icon name="tabler:arrow-left" aria-hidden="true" /> All posts
+    </a>
+  </footer>
   <RelatedArticles currentPost={post} />
 </article>
 
 <script>
-  const article = document.querySelector<HTMLElement>("[data-article]");
-  const content = article?.querySelector<HTMLElement>("[data-article-copy]");
-  const progress = article?.querySelector<HTMLElement>(".reading-progress");
-  if (article && content && progress) {
-    const links = Array.from(article.querySelectorAll<HTMLAnchorElement>("[data-contents] a"));
-    const headings = links
-      .filter((link) => link.closest("nav"))
-      .map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
-      .filter((heading): heading is HTMLElement => Boolean(heading));
+  const content = document.querySelector<HTMLElement>("[data-article-copy]");
+  const languageLabels: Record<string, string> = {
+    csharp: "C#",
+    javascript: "JavaScript",
+    json: "JSON",
+    typescript: "TypeScript",
+    xml: "XML",
+    yaml: "YAML",
+  };
 
-    let frame = 0;
-    let active = "";
-    const update = () => {
-      frame = 0;
-      const bounds = content.getBoundingClientRect();
-      const travel = Math.max(1, bounds.height - window.innerHeight);
-      const completion = bounds.bottom <= window.innerHeight ? 1 : Math.max(0, Math.min(1, -bounds.top / travel));
-      progress.style.setProperty("--reading-progress", String(completion));
-
-      const section = headings.findLast((heading) => heading.getBoundingClientRect().top <= 100)?.id ?? "";
-      if (active !== section) {
-        active = section;
-        links.forEach((link) => {
-          if (active && decodeURIComponent(link.hash.slice(1)) === active)
-            link.setAttribute("aria-current", "location");
-          else link.removeAttribute("aria-current");
-        });
-      }
-    };
-    const queueUpdate = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    window.addEventListener("scroll", queueUpdate, { passive: true });
-    window.addEventListener("resize", queueUpdate);
-    new ResizeObserver(queueUpdate).observe(content);
-    update();
-
-    article.querySelector(".mobile-contents")?.addEventListener("click", (event) => {
-      const link = (event.target as Element).closest("a");
-      const heading = link && document.getElementById(decodeURIComponent(link.hash.slice(1)));
-      if (
-        link &&
-        heading &&
-        event instanceof MouseEvent &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.shiftKey &&
-        !event.altKey
-      ) {
-        link.closest("details")?.removeAttribute("open");
-        heading.setAttribute("tabindex", "-1");
-        heading.focus({ preventScroll: true });
-      }
-    });
-
+  if (content) {
     content.querySelectorAll<HTMLElement>("pre").forEach((pre) => {
       const code = pre.querySelector("code");
       if (!code) return;
@@ -157,6 +91,13 @@ const summary =
       frame.className = "code-sample";
       const toolbar = document.createElement("div");
       toolbar.className = "code-toolbar";
+      const language = pre.dataset.language;
+      if (language && language !== "text" && language !== "plaintext") {
+        const label = document.createElement("span");
+        label.className = "code-language";
+        label.textContent = languageLabels[language] ?? language;
+        toolbar.append(label);
+      }
       const status = document.createElement("span");
       status.setAttribute("role", "status");
       const button = document.createElement("button");
@@ -183,115 +124,44 @@ const summary =
 </script>
 
 <style>
-  .article {
-    padding-top: clamp(2rem, 5vw, 4rem);
-  }
   .article-header {
-    border-bottom: 1px solid var(--rule);
-    padding-bottom: 2rem;
+    margin-bottom: 1.5rem;
   }
   .article-header .display-title {
-    margin-block: 0.9rem 0.85rem;
-    font-size: clamp(2.23rem, 4.65vw, 4rem);
-    text-wrap: initial;
+    margin-block: 0.9rem 0.75rem;
   }
   .byline {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.3rem 0.75rem;
-    margin-top: 1rem;
+    gap: 0.3rem 0.55rem;
   }
   .byline a {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
-  .article-art {
-    max-width: 17rem;
-    justify-self: center;
-    display: none;
-  }
-  .article-grid {
-    display: grid;
-    gap: 1.4rem 3.25rem;
-    padding-top: clamp(1.5rem, 4vw, 3rem);
-  }
-  .article-column {
-    min-width: 0;
-    max-width: var(--measure);
-  }
   .cover {
     display: block;
-    width: 100%;
+    width: auto;
     height: auto;
+    max-width: 100%;
+    max-height: 24rem;
+    margin-block: 1.75rem;
+  }
+  .article-contents {
     margin-bottom: 1.5rem;
   }
-  .desktop-contents {
-    display: none;
-  }
-  .mobile-contents {
-    border-block: 1px solid var(--rule);
-    padding-block: 0.75rem;
-  }
-  .mobile-contents summary {
+  .article-contents summary {
     cursor: pointer;
-    font-weight: 680;
+    width: fit-content;
+    color: var(--accent);
+    padding-block: 0.35rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   .article-footer {
     display: grid;
     gap: 1rem;
     margin-top: 2rem;
-  }
-  .reading-progress {
-    display: none;
-    position: fixed;
-    inset: 0 0 auto;
-    height: 3px;
-    z-index: 4;
-    pointer-events: none;
-    background: var(--rule);
-  }
-  .reading-progress[style] {
-    display: block;
-  }
-  .reading-progress div {
-    width: 100%;
-    height: 100%;
-    background: var(--signal);
-    transform: scaleX(var(--reading-progress, 0));
-    transform-origin: left;
-  }
-  @media (min-width: 48rem) {
-    .article-header.split-intro {
-      grid-template-columns: minmax(0, 1fr) minmax(8rem, 24%);
-    }
-    .article-art {
-      display: block;
-    }
-  }
-  @media (min-width: 60rem) {
-    .article-grid.with-contents {
-      grid-template-columns: minmax(0, 1fr) minmax(13rem, 20%);
-    }
-    .article-column {
-      grid-row: 1;
-    }
-    .desktop-contents {
-      display: block;
-      position: sticky;
-      top: 1.75rem;
-      align-self: start;
-      grid-column: 2;
-      grid-row: 1;
-      max-height: calc(100vh - 3.5rem);
-      overflow: auto;
-      padding: 0.25rem;
-    }
-    .desktop-contents p {
-      font-weight: 690;
-    }
-    .mobile-contents {
-      display: none;
-    }
   }
 </style>

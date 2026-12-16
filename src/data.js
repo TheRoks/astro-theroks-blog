@@ -1,30 +1,4 @@
-import { getAsset, getBlogPermalink, getPermalink } from "./utils/permalinks";
-
-export const headerData = {
-  links: [
-    {
-      text: "Home",
-      href: "/",
-    },
-    {
-      text: "All posts",
-      href: getBlogPermalink(),
-    },
-    {
-      text: "Sitecore",
-      href: getPermalink("topics/sitecore"),
-    },
-    {
-      text: "Topics",
-      href: getPermalink("topics"),
-    },
-    {
-      text: "About me",
-      href: getPermalink("about"),
-    },
-  ],
-  actions: [],
-};
+import { getAsset } from "./utils/permalinks";
 
 export const footerData = {
   links: [],

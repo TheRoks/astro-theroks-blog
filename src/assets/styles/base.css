@@ -118,7 +118,6 @@
   --muted: #585653;
   --rule: #cecac4;
   --accent: #94421e;
-  --signal: #ff790f;
   --code: #f1eee8;
   --code-rule: #d7d1c8;
   --code-ink: #383531;
@@ -128,7 +127,6 @@
   --code-constant: #6a5072;
   --code-function: #3c5971;
   --code-deleted: #8c423e;
-  --measure: 68ch;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --aw-font-sans: "Inter Variable", sans-serif;
   --aw-font-heading: var(--aw-font-sans);
@@ -146,12 +144,12 @@
 
 :root.dark {
   color-scheme: dark;
-  --surface: #17181a;
+  --surface: #1f1e1c;
   --ink: #e8e4de;
   --muted: #bdbab6;
   --rule: #494a4d;
   --accent: #e7a067;
-  --code: #222323;
+  --code: #282724;
   --code-rule: #3c3b39;
   --code-ink: #d8d3c9;
   --code-comment: #a9a39a;
@@ -185,17 +183,17 @@ main {
 }
 
 .wrap {
-  width: min(83rem, calc(100% - clamp(2.5rem, 13vw, 12rem)));
+  width: min(45rem, calc(100% - 2.5rem));
   margin-inline: auto;
 }
 .spaced {
-  padding-block: clamp(2.5rem, 6vw, 5rem);
+  padding-block: clamp(1.7rem, 4vw, 2.7rem) 3.5rem;
 }
 .display-title {
   max-width: 24ch;
   margin-block: 0;
-  font-size: clamp(2.35rem, 5vw, 4.5rem);
-  line-height: 1.015;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.1;
   letter-spacing: -0.04em;
   font-weight: 760;
   overflow-wrap: anywhere;
@@ -209,19 +207,21 @@ main {
   max-width: 52ch;
 }
 .section-title {
-  font-size: clamp(1.35rem, 2.7vw, 2rem);
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
   font-weight: 720;
   line-height: 1.2;
   letter-spacing: -0.032em;
 }
 .metadata {
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .accent-link {
   color: var(--accent);
-  font-weight: 620;
+  font-weight: 570;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 .accent-link:hover,
 .accent-link:focus-visible {
@@ -266,18 +266,6 @@ main {
   gap: 0.75rem 1.5rem;
   margin-bottom: 0.9rem;
 }
-.split-intro {
-  display: grid;
-  gap: clamp(1.5rem, 5vw, 4.5rem);
-  align-items: center;
-}
-
-@media (min-width: 48rem) {
-  .split-intro {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-}
-
 .article-copy.prose {
   --tw-prose-body: var(--ink);
   --tw-prose-headings: var(--ink);
@@ -368,6 +356,9 @@ main {
   border-bottom: 1px solid var(--code-rule);
   font: 0.8rem / 1.35 var(--mono);
   color: var(--code-comment);
+}
+.code-language {
+  margin-inline-end: auto;
 }
 .code-toolbar button {
   min-height: 2.5rem;

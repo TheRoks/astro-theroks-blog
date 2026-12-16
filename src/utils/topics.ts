@@ -46,10 +46,6 @@ export function getPostTopics(post: Post) {
   return topics.filter((topic) => topic.tags.some((tag) => keys.includes(tag)));
 }
 
-export function getPrimaryTopic(post: Post) {
-  return topics.find((topic) => topic.tags.some((tag) => tag === post.category)) ?? getPostTopics(post)[0];
-}
-
 export function getTopicLink(topic: Topic) {
   return getPermalink(`topics/${topic.id}`);
 }

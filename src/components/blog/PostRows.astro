@@ -1,38 +1,44 @@
 ---
 import { BLOG } from "~/config.mjs";
 import { getPermalink } from "~/utils/permalinks";
-import { getPrimaryTopic, getPostTopics } from "~/utils/topics";
+import { getPostTopics } from "~/utils/topics";
 import type { Post } from "~/types";
 
 interface Props {
   posts: Post[];
   shortDates?: boolean;
-  showTopic?: boolean;
+  showSummary?: boolean;
+  searchable?: boolean;
 }
 
-const { posts, shortDates = false, showTopic = true } = Astro.props;
+const { posts, shortDates = false, showSummary = false, searchable = false } = Astro.props;
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   year: shortDates ? undefined : "numeric",
   timeZone: "UTC",
 });
+const sentence = new Intl.Segmenter("en", { granularity: "sentence" });
 ---
 
-<ul class="post-rows" role="list">
+<ul class:list={["post-rows", { "with-summary": showSummary }]} role="list">
   {posts.map((post) => {
-    const topic = getPrimaryTopic(post);
+    const index = searchable
+      ? {
+          "data-post-row": true,
+          "data-topics": getPostTopics(post)
+            .map(({ id }) => id)
+            .join(" "),
+          "data-search": [post.title, post.description, post.excerpt, post.category, ...(post.tags ?? [])].join(" "),
+        }
+      : {};
+    const description = post.description || post.excerpt;
+    const summary =
+      showSummary && description
+        ? sentence.segment(description)[Symbol.iterator]().next().value?.segment.trim()
+        : undefined;
     return (
-      <li
-        data-post-row
-        data-topics={getPostTopics(post)
-          .map(({ id }) => id)
-          .join(" ")}
-        data-search={[post.title, post.description, post.excerpt, post.category, ...(post.tags ?? [])].join(" ")}
-      >
-        <time class="metadata" datetime={post.publishDate.toISOString()}>
-          {dateFormat.format(post.publishDate)}
-        </time>
+      <li {...index}>
         {BLOG.post.disabled ? (
           <span class="post-title">{post.title}</span>
         ) : (
@@ -40,46 +46,44 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
             {post.title}
           </a>
         )}
-        {showTopic && topic && <span class="metadata topic">{topic.label}</span>}
+        <time class="metadata" datetime={post.publishDate.toISOString()}>
+          {dateFormat.format(post.publishDate)}
+        </time>
+        {summary && <p>{summary}</p>}
       </li>
     );
   })}
 </ul>
 <style>
-  li {
-    display: grid;
-    gap: 0.25rem 1.5rem;
-    padding-block: 0.95rem;
-    border-top: 1px solid var(--rule);
-    align-items: baseline;
+  li + li {
+    margin-top: 1.15rem;
+  }
+  .with-summary li + li {
+    margin-top: 1.65rem;
   }
   .post-title {
-    font-size: clamp(1.05rem, 2vw, 1.3rem);
-    font-weight: 580;
-    line-height: 1.38;
+    display: inline;
+    font-weight: 660;
+    line-height: 1.4;
+    font-size: clamp(1.075rem, 2.25vw, 1.25rem);
+    color: var(--accent);
     overflow-wrap: anywhere;
+  }
+  a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
   }
   a:hover,
   a:focus-visible {
-    color: var(--accent);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
   }
-  .topic {
-    display: none;
+  time {
+    display: block;
+    margin-top: 0.14rem;
   }
-
-  @media (min-width: 40rem) {
-    li {
-      grid-template-columns: 7rem minmax(0, 1fr) 6.25rem;
-      padding-block: 1.25rem;
-    }
-    li:not(:has(.topic)) {
-      grid-template-columns: 7rem minmax(0, 1fr);
-    }
-    .topic {
-      display: block;
-      text-align: end;
-    }
+  p {
+    margin-top: 0.3rem;
+    line-height: 1.55;
   }
 </style>

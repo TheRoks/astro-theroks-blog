@@ -1,7 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
 import Layout from "~/layouts/PageLayout.astro";
-import TechnicalArt from "~/components/TechnicalArt.astro";
 import PostRows from "~/components/blog/PostRows.astro";
 import { footerData } from "~/data.js";
 import { findPostsBySlugs } from "~/utils/blog";
@@ -21,7 +20,7 @@ const profiles = ["Github", "LinkedIn", "StackOverflow"].flatMap((label) => {
 
 <Layout {meta}>
   <section class="wrap spaced">
-    <div class="split-intro about-intro">
+    <div class="about-intro">
       <div>
         <h1 class="display-title">
           Hi, I’m Stefan Roks<span>.</span>
@@ -39,12 +38,11 @@ const profiles = ["Github", "LinkedIn", "StackOverflow"].flatMap((label) => {
           ))}
         </ul>
       </div>
-      <TechnicalArt subject="processor" class="processor" />
     </div>
     {posts.length > 0 && (
       <section>
         <h2 class="section-title">Selected writing</h2>
-        <PostRows posts={posts} showTopic={false} />
+        <PostRows posts={posts} />
       </section>
     )}
   </section>
@@ -83,16 +81,7 @@ const profiles = ["Github", "LinkedIn", "StackOverflow"].flatMap((label) => {
     display: inline-block;
     padding-block: 0.4rem;
   }
-  .processor {
-    max-width: 27rem;
-    justify-self: center;
-  }
   .section-title {
     margin-bottom: 0.9rem;
-  }
-  @media (max-width: 47.99rem) {
-    .processor {
-      max-width: 15rem;
-    }
   }
 </style>

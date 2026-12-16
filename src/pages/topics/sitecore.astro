@@ -1,6 +1,5 @@
 ---
 import { Icon } from "astro-icon/components";
-import TechnicalArt from "~/components/TechnicalArt.astro";
 import { SITE } from "~/config.mjs";
 import Layout from "~/layouts/PageLayout.astro";
 import { getPermalink } from "~/utils/permalinks";
@@ -42,7 +41,7 @@ const guides = [
 
 <Layout {meta}>
   <section class="wrap spaced">
-    <header class="split-intro">
+    <header>
       <div>
         <a class="accent-link" href={index}>
           <Icon name="tabler:arrow-left" aria-hidden="true" /> All topics
@@ -50,7 +49,6 @@ const guides = [
         <h1 class="display-title">Sitecore development guides</h1>
         <p class="lead">Practical guides to headless content delivery, Sitecore maintenance and .NET code quality.</p>
       </div>
-      <TechnicalArt subject="sitecore" class="sitecore-art" />
     </header>
     <div class="section-bar">
       <h2 class="section-title">Choose a task</h2>
@@ -80,10 +78,6 @@ const guides = [
   .display-title {
     margin-block: 1rem 0.75rem;
   }
-  .sitecore-art {
-    max-width: 20rem;
-    justify-self: center;
-  }
   .guide-list li {
     display: grid;
     gap: 0.3rem 2rem;
@@ -96,15 +90,5 @@ const guides = [
   .guide-list p {
     color: var(--muted);
     margin-top: 0.25rem;
-  }
-  @media (min-width: 45rem) {
-    .guide-list li {
-      grid-template-columns: 1fr 2fr;
-    }
-  }
-  @media (max-width: 47.99rem) {
-    .sitecore-art {
-      width: min(45%, 10rem);
-    }
   }
 </style>

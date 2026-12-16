@@ -2,45 +2,51 @@
 import { Icon } from "astro-icon/components";
 import Logo from "~/components/Logo.astro";
 import { SITE } from "~/config.mjs";
-import { getAsset, getBlogPermalink, getHomePermalink } from "~/utils/permalinks";
+import { getAsset, getHomePermalink, getPermalink } from "~/utils/permalinks";
 
 interface Props {
-  links: { text: string; href: string }[];
+  showByline?: boolean;
 }
 
-const { links } = Astro.props;
+const { showByline = false } = Astro.props;
+const home = getHomePermalink();
 const pathname = Astro.url.pathname;
-const archive = getBlogPermalink();
+const about = getPermalink("about");
+const links = [
+  ...(showByline ? [] : [{ text: "Posts", href: home }]),
+  { text: "Topics", href: getPermalink("topics") },
+  { text: "About", href: about },
+  { text: "RSS", href: getAsset("/rss.xml") },
+];
 ---
 
 <header class="wrap masthead">
-  <a class="brand" href={getHomePermalink()} aria-label="TheRoks home">
-    <Logo />
-    <span>by Stefan Roks</span>
-  </a>
-
-  <nav class="desktop-nav" aria-label="Main navigation">
-    <ul>
-      {links.map(({ text, href }) => (
-        <li>
-          <a href={href} aria-current={pathname === href ? "page" : undefined}>
-            {text}
-          </a>
-        </li>
-      ))}
-    </ul>
-  </nav>
-
-  <div class="tools">
-    <a class="icon-control" href={`${archive}#search`} aria-label="Search articles" title="Search articles">
-      <Icon name="tabler:search" aria-hidden="true" />
+  <div class="brand">
+    <a href={home} aria-label="TheRoks home">
+      <Logo />
     </a>
-    <a class="icon-control desktop-tool" href={getAsset("/rss.xml")} aria-label="RSS feed" title="RSS feed">
-      <Icon name="tabler:rss" aria-hidden="true" />
-    </a>
+    {showByline && (
+      <p>
+        Software notes by <a href={about}>Stefan Roks</a>
+      </p>
+    )}
+  </div>
+
+  <div class="navigation">
+    <nav aria-label="Main navigation">
+      <ul role="list">
+        {links.map(({ text, href }) => (
+          <li>
+            <a href={href} aria-current={pathname === href ? "page" : undefined}>
+              {text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
     {!SITE.defaultTheme.endsWith(":only") && (
       <button
-        class="icon-control theme-control"
+        class="icon-control"
         type="button"
         aria-label="Toggle color theme"
         title="Toggle color theme"
@@ -51,80 +57,61 @@ const archive = getBlogPermalink();
       </button>
     )}
   </div>
-
-  <details class="mobile-nav">
-    <summary class="icon-control" aria-label="Site menu">
-      <Icon name="tabler:menu-2" aria-hidden="true" />
-    </summary>
-    <nav aria-label="Main navigation">
-      <ul>
-        {links.map(({ text, href }) => (
-          <li>
-            <a href={href} aria-current={pathname === href ? "page" : undefined}>
-              {text}
-            </a>
-          </li>
-        ))}
-        <li>
-          <a href={getAsset("/rss.xml")}>RSS feed</a>
-        </li>
-      </ul>
-    </nav>
-  </details>
 </header>
+
 <style>
   .masthead {
     display: flex;
-    align-items: center;
-    min-height: 5rem;
-    gap: 0.3rem;
-    position: relative;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.3rem 1.2rem;
+    padding-block: 1.4rem 0.8rem;
     border-bottom: 1px solid var(--rule);
   }
 
-  .brand {
-    display: flex;
+  .brand > a {
+    display: inline-flex;
+    min-height: 2.75rem;
     align-items: center;
-    gap: 1rem;
-    margin-inline-end: auto;
   }
-  .brand > span:last-child:not(:first-child) {
-    display: none;
+  .brand p {
     color: var(--muted);
-    font-size: 0.94rem;
+    font-size: 0.95rem;
   }
-  .desktop-nav,
-  .desktop-tool {
-    display: none;
+  .brand p a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
-  .tools {
+  .navigation,
+  nav ul {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
   }
-  .mobile-nav summary {
-    list-style: none;
-    cursor: pointer;
+  .navigation {
+    gap: 0.4rem;
   }
-  .mobile-nav summary::-webkit-details-marker {
-    display: none;
-  }
-  .mobile-nav nav {
-    position: absolute;
-    z-index: 3;
-    inset: 100% 0 auto;
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    padding: 0.5rem 1rem;
+  nav ul {
+    column-gap: clamp(0.65rem, 3vw, 1rem);
   }
   nav a {
-    display: block;
-    padding-block: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: 0.95rem;
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  nav a[aria-current] {
+    color: var(--ink);
   }
   nav a:hover,
-  nav a[aria-current] {
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-underline-offset: 0.4em;
+  .brand p a:hover {
+    text-decoration-thickness: 2px;
   }
   .theme-sun,
   :global(.dark) .theme-moon {
@@ -134,30 +121,9 @@ const archive = getBlogPermalink();
     display: block;
   }
 
-  @media (min-width: 52rem) {
+  @media (min-width: 40rem) {
     .masthead {
-      gap: 1.25rem;
-    }
-    .mobile-nav {
-      display: none;
-    }
-    .desktop-nav,
-    .desktop-tool {
-      display: grid;
-    }
-    .desktop-nav ul {
-      display: flex;
-      gap: clamp(1rem, 2.4vw, 2.4rem);
-    }
-    .tools {
-      border-left: 1px solid var(--rule);
-      padding-inline-start: 0.55rem;
-    }
-  }
-
-  @media (min-width: 64rem) {
-    .brand > span:last-child:not(:first-child) {
-      display: inline;
+      padding-block: 1.8rem 1.2rem;
     }
   }
 </style>

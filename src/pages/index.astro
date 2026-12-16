@@ -1,102 +1,15 @@
 ---
-import { Icon } from "astro-icon/components";
-import TechnicalArt from "~/components/TechnicalArt.astro";
-import PostRows from "~/components/blog/PostRows.astro";
+import Archive from "~/components/blog/Archive.astro";
 import { SITE } from "~/config.mjs";
 import Layout from "~/layouts/PageLayout.astro";
 import { fetchPosts } from "~/utils/blog";
-import { getBlogPermalink, getPermalink } from "~/utils/permalinks";
-import { getPrimaryTopic, getTopicLink } from "~/utils/topics";
-import { getFormattedDate } from "~/utils/utils";
 
 const meta = { title: SITE.title, description: SITE.description, dontUseTitleTemplate: true };
-const [featured, ...earlier] = (await fetchPosts()).slice(0, 4);
-const topic = featured && getPrimaryTopic(featured);
-const summary =
-  featured?.slug === "auto-switch-node-version-nvmrc"
-    ? "Make your shell load the right Node.js version every time you change directories."
-    : featured?.description || featured?.excerpt;
+const posts = await fetchPosts();
 ---
 
-<Layout {meta}>
-  {featured ? (
-    <div class="wrap home">
-      <section class="split-intro hero">
-        <div>
-          <p class="metadata feature-meta">
-            {topic && (
-              <>
-                <a class="accent-link" href={getTopicLink(topic)}>
-                  {topic.name}
-                </a>
-                <span aria-hidden="true">/</span>
-              </>
-            )}
-            <time datetime={featured.publishDate.toISOString()}>{getFormattedDate(featured.publishDate)}</time>
-          </p>
-          <h1 class="display-title">{featured.title}</h1>
-          {summary && <p class="lead">{summary}</p>}
-          <a class="accent-link read" href={getPermalink(featured.permalink, "post")}>
-            Read the guide <Icon name="tabler:arrow-right" aria-hidden="true" />
-          </a>
-        </div>
-        {topic && <TechnicalArt subject={topic.id} class="hero-art" />}
-      </section>
-      {earlier.length > 0 && (
-        <section class="earlier">
-          <div class="section-bar">
-            <h2 class="section-title">Earlier posts</h2>
-            <a class="accent-link" href={getBlogPermalink()}>
-              View archive <Icon name="tabler:arrow-right" aria-hidden="true" />
-            </a>
-          </div>
-          <PostRows posts={earlier} />
-        </section>
-      )}
-    </div>
-  ) : (
-    <section class="wrap spaced">
-      <h1 class="display-title">TheRoks</h1>
-      <p class="lead">{SITE.description}</p>
-    </section>
-  )}
+<Layout {meta} showByline>
+  <div class="wrap spaced">
+    <Archive {posts} mode="home" />
+  </div>
 </Layout>
-<style>
-  .home {
-    padding-bottom: clamp(3rem, 7vw, 6rem);
-  }
-  .hero {
-    padding-block: clamp(2.4rem, 5vw, 4.5rem);
-  }
-  .display-title {
-    text-wrap: initial;
-  }
-  .feature-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.45rem 0.9rem;
-    margin-bottom: 1.2rem;
-  }
-  .feature-meta a {
-    font-family: var(--aw-font-sans);
-    font-size: 0.95rem;
-  }
-  .lead {
-    margin-block: 1.25rem;
-  }
-  .read {
-    display: inline-block;
-    padding-block: 0.5rem;
-  }
-  .hero-art {
-    max-width: 28rem;
-    justify-self: center;
-  }
-  @media (max-width: 47.99rem) {
-    .hero-art {
-      grid-row: 1;
-      width: min(52%, 14rem);
-    }
-  }
-</style>
