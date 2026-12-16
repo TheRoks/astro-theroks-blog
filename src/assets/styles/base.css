@@ -100,6 +100,43 @@
   display: inline-flex;
 }
 
+/* Keep the page shell still and give the next reading surface a short fade. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  #maincontent {
+    view-transition-name: page-content;
+  }
+
+  ::view-transition-group(root),
+  ::view-transition-group(page-content),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-old(page-content) {
+    display: none;
+  }
+
+  ::view-transition-new(page-content) {
+    animation: reading-content-in 150ms ease-out both;
+    mix-blend-mode: normal;
+  }
+}
+
+@keyframes reading-content-in {
+  from {
+    opacity: 0.78;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

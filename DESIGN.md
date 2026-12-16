@@ -36,3 +36,7 @@ Self-host Inter Variable for headings, body text and navigation. Use the system 
 Use Shiki’s CSS variables for muted copper, sage and slate highlights. Keep the code and copy controls on a shared surface, with a language label when known. Long lines scroll within the block. Navigation, chronology, contents and code remain available in the server-rendered HTML. Search, theme switching and copy controls are small JavaScript enhancements.
 
 Verify keyboard focus, readable syntax colours in both themes, and long titles and wide code samples at narrow screen sizes.
+
+## Motion
+
+Use a native cross-document view transition for same-origin page navigation. Fade in the new main content over 150 ms while the masthead and footer update immediately. Keep normal links, browser history and scroll restoration. The CSS opts in only when the reader allows motion, and browsers without support navigate normally.
