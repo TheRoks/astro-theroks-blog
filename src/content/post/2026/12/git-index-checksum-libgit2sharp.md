@@ -16,16 +16,16 @@ Git could still read the index. The clue was at the end of the file, where every
 
 ## Restore the checksum without restaging files
 
-From the repository root, turn off checksum skipping and rewrite the index.
+Use this fix if checksum skipping was enabled when Git last wrote the index, either through `index.skipHash` or through `feature.manyFiles`. The config example below shows how to check both settings. Run these commands from the repository root.
 
 ```bash
 git config --local index.skipHash false
 git update-index --force-write-index
 ```
 
-The config change takes effect the next time Git writes the index. `--force-write-index` makes that happen immediately, even when there are no pending index changes. Git carries forward the existing staged entries and index format. See [Git’s implementation of `--force-write-index`](https://github.com/git/git/blob/v2.40.0/builtin/update-index.c).
+The config change takes effect the next time Git writes the index. `--force-write-index` makes that happen immediately, even when there are no pending index changes. The rewrite preserves your staged changes and keeps the current index format. See [Git’s implementation of `--force-write-index`](https://github.com/git/git/blob/v2.40.0/builtin/update-index.c).
 
-## Why `index.skipHash` can be missing from the config
+## Check whether Git is skipping the checksum
 
 The index holds the staged snapshot for the next commit. Git normally appends a checksum when it writes that snapshot. With `index.skipHash=true`, Git saves time by filling the checksum field with zeros. See [Git’s documentation for `index.skipHash`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-indexskipHash).
 
@@ -41,8 +41,12 @@ You may see just one line.
 file:.git/config    feature.manyfiles true
 ```
 
-Git lists the explicit setting here. When it writes the index, it gets `index.skipHash=true` from the defaults bundled with `feature.manyFiles`. Setting `index.skipHash=false` overrides just that default. If you also want to turn off the rest of the bundle, use `git config --local feature.manyFiles false` and keep the checksum override and rewrite steps above. See [Git’s documentation for `feature.manyFiles`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-featuremanyFiles).
+Git lists the explicit setting here. `feature.manyFiles=true` supplies the default `index.skipHash=true` even though `index.skipHash` is absent from the output. An explicit `index.skipHash=false` overrides that default. See [Git’s documentation for `feature.manyFiles`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-featuremanyFiles).
+
+To turn off the other defaults in the bundle as well, run `git config --local feature.manyFiles false` before rewriting the index.
 
 ## Verify the fix
 
-Run `git diff --cached` to check your staged changes, then retry the operation that raised the exception. If it still fails, check which native libgit2 version the application ships. Support for the zero-filled checksum landed in libgit2 1.8.0. See the [libgit2 compatibility fix](https://github.com/libgit2/libgit2/pull/6738).
+Run `git diff --cached` and confirm that the changes you had staged are still there. Then retry the same operation in the affected application. If checksum skipping caused the error, the application should now read the index successfully.
+
+If you still see the checksum error, check which native libgit2 version the application bundles. Support for the zero-filled checksum landed in libgit2 1.8.0. See the [libgit2 compatibility fix](https://github.com/libgit2/libgit2/pull/6738).
