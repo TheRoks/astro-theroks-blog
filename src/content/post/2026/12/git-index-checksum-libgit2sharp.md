@@ -2,7 +2,7 @@
 title: "When Git’s Index Checksum Breaks LibGit2Sharp"
 description: "Find out why feature.manyFiles can trigger a LibGit2Sharp checksum error and how to rewrite Git’s index without losing staged changes."
 publishDate: 2026-12-17
-draft: true
+draft: false
 category: Developer Experience
 tags: ["git"]
 ---
