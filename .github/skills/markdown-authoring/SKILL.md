@@ -10,7 +10,7 @@ description: Create or edit Markdown and MDX in the TheRoks repository. Use for 
   start the body hierarchy at H2 and nest headings in order.
 - Add language identifiers to fenced code blocks. Use descriptive link text,
   check changed links and anchors, and describe informative images in alt text.
-  Keep tables small with meaningful column headings. Use the repo's Prettier
+  Keep tables small with meaningful column headings. Use the repo's Oxfmt
   configuration for wrapping and formatting.
 
 ## Blog posts

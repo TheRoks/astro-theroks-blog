@@ -4,7 +4,7 @@
 // - JS base rules from @eslint/js
 // - Astro recommended flat config
 // - TypeScript via typescript-eslint (non-typed to match previous setup)
-// - Prettier to disable formatting rules
+// - eslint-config-prettier to prevent conflicts with Oxfmt
 
 import eslint from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
@@ -67,7 +67,7 @@ export default defineConfig([
 
   // Node config files: allow require/module globals
   {
-    files: ["**/*.config.{js,cjs,mjs}", "**/.*rc.{js,cjs}", "astro.config.mjs", ".prettierrc.js"],
+    files: ["**/*.config.{js,cjs,mjs}", "**/.*rc.{js,cjs}", "astro.config.mjs"],
     languageOptions: {
       globals: { ...globals.node },
     },
@@ -104,6 +104,6 @@ export default defineConfig([
     },
   },
 
-  // Prettier last to turn off formatting rules
+  // Keep formatting rules disabled so Oxfmt handles formatting.
   prettier,
 ]);
