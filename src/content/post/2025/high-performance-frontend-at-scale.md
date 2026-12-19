@@ -1,7 +1,8 @@
 ---
-title: "High-Performance Frontend at Scale: NX, pnpm, Vite, and Next.js"
-description: "A deep dive into architecting a scalable frontend monorepo that optimizes both build-time and runtime performance using NX, pnpm, buildable libraries, and Next.js."
+title: "Nx, pnpm, Vite, and Next.js in a Frontend Monorepo"
+description: "Compare the roles of Nx, pnpm, Vite, and Next.js in a monorepo, then see how cached library builds and application bundling fit together."
 publishDate: "2025-12-19T00:00:00Z"
+updateDate: 2026-12-19
 category: "Architecture"
 tags:
   - nx
@@ -11,14 +12,19 @@ tags:
   - performance
   - architecture
 author: Stefan Roks
-excerpt: "How to architect a frontend monorepo for both fast CI builds and optimal runtime performance using NX, pnpm, Vite, and Next.js. This guide explains the 'transpile early, bundle late' approach for scalable, cache-friendly delivery."
+excerpt: "pnpm manages packages, Nx runs and caches tasks, Vite builds shared libraries, and Next.js bundles the app. See how those roles fit together in a frontend monorepo."
 ---
 
-Scaling a frontend architecture involves more than just adding folders to a repository. As a codebase grows from a single application to a workspace with 50, 100, or 500 libraries, the physics of development change. Manual builds become impossible, CI times skyrocket, and the "works on my machine" problem becomes a daily blocker.
+pnpm installs and links packages in a workspace. Vite transforms and builds the code in those packages. In a monorepo, you can use pnpm to install Vite and run its build command. Nx can then schedule and cache that build, and Next.js can consume its output.
 
-The core challenge at scale is balancing two competing needs: fast developer feedback loops (build-time performance) and optimized delivery to the user (runtime performance). Optimizing for one often degrades the other. For instance, bundling every library individually speeds up application assembly but destroys cache efficiency.
+| Tool    | Role in the monorepo | What it does in this setup                                           |
+| ------- | -------------------- | -------------------------------------------------------------------- |
+| pnpm    | Package manager      | Installs dependencies and links local workspace packages.            |
+| Nx      | Task orchestration   | Runs tasks in dependency order and reuses cached task outputs.       |
+| Vite    | Library build tool   | Compiles shared libraries to ESM and leaves dependencies as imports. |
+| Next.js | App framework        | Builds the application and bundles the library code it uses.         |
 
-This post details a coherent architecture using **NX**, **pnpm**, **Vite**, and **Next.js** that solves this trade-off. It relies on a "transpile early, bundle late" strategy to maximize cache hits while ensuring the smallest possible JavaScript payload reaches the browser.
+The architecture follows a “transpile early, bundle late” approach. Nx caches the output of each Vite library build, so CI can reuse it across app builds. Next.js bundles the application with the library code it uses, giving the app build a chance to eliminate unused exports.
 
 ## The Scale Problem
 

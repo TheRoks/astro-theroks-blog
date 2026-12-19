@@ -1,10 +1,10 @@
 ---
-title: "Automating Dependabot Minor and Patch Updates"
-description: "Configure GitHub Actions to automatically merge non-breaking dependency updates while maintaining control over breaking changes through conditional workflow logic."
-excerpt: "Managing dependency updates at scale creates alert fatigue and security drift. This guide demonstrates a pragmatic approach to automating minor and patch updates using GitHub Actions while preserving manual review for major changes."
+title: "Dependabot Auto-Merge for Minor and Patch Updates"
+description: "Set up Dependabot auto-merge with GitHub Actions for minor and patch updates. Keep major updates in review and require CI checks before merging."
+excerpt: "Use a GitHub Actions workflow to enable auto-merge for Dependabot minor and patch updates once required checks pass, and review major updates manually."
 path: "/automating-dependabot-minor-patch-updates/"
 publishDate: 2026-01-17
-updateDate: 2026-01-17
+updateDate: 2026-12-19
 category: DevOps
 tags:
   - GitHub Actions
@@ -14,15 +14,45 @@ tags:
 author: Stefan Roks
 ---
 
-Dependabot is good at finding updates, but it is noisy at scale. When you manage dozens of repositories, the constant stream of pull requests for minor version bumps creates alert fatigue. Engineers either ignore them and drift behind on security patches, or they merge blindly and take on real risk.
+To enable Dependabot auto-merge for minor and patch updates, save this workflow as `.github/workflows/dependabot-automerge.yml`. It reads each Dependabot pull request’s version change and lets GitHub merge eligible updates once the branch’s requirements are met.
 
-This guide shows you how to automate minor and patch updates using GitHub Actions while keeping major changes under manual review.
+```yaml
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Read Dependabot update metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Enable auto-merge for minor and patch updates
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+```
+
+Major updates stay open for manual review because the merge step only accepts the minor and patch values. For grouped updates, `fetch-metadata` reports the highest SemVer change, so a group with a major update also stays open. GitHub still enforces the target branch’s required checks and approvals for eligible pull requests.
 
 ## Requirements
 
-- GitHub repository with Dependabot enabled
-- A CI pipeline that blocks merges on failing checks
-- GitHub CLI available in Actions (bundled on `ubuntu-latest`)
+- Enable Dependabot and GitHub Actions in the repository.
+- In the repository’s pull request settings, enable **Allow auto-merge** and **Allow squash merging**.
+- Configure required CI checks on the target branch and make sure they run on Dependabot pull requests.
+- Use this workflow for a target branch without a merge queue. A merge queue needs a separate token with merge permissions. See [GitHub’s Dependabot auto-merge setup](https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/automate-dependabot-with-actions#enabling-automerge-on-a-pull-request).
 
 ## The catch: “safe” updates are only safe with good checks
 
@@ -115,60 +145,7 @@ updates:
 
 ### Step 2: Auto-merge minor and patch updates in Actions
 
-Add `.github/workflows/dependabot-automerge.yml`. This workflow runs on every pull request, checks if the actor is Dependabot, inspects the update metadata, and enables auto-merge only for minor and patch versions.
-
-```yaml
-name: Dependabot Auto-merge
-
-on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-
-permissions:
-  contents: write
-  pull-requests: write
-
-jobs:
-  automerge:
-    name: Auto-merge Dependabot PRs
-    runs-on: ubuntu-latest
-    if: github.actor == 'dependabot[bot]'
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Check PR metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@v2
-        with:
-          github-token: "${{ secrets.GITHUB_TOKEN }}"
-
-      - name: Enable auto-merge for minor and patch updates
-        if: |
-          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-patch'
-        run: |
-          gh pr merge --auto --squash "$PR_URL"
-          gh pr edit "$PR_URL" --add-label "automerged"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Comment on PR
-        if: |
-          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-patch'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: 'Auto-merge enabled. This PR will merge once checks pass.'
-            })
-```
+Add the workflow above and let it run on a Dependabot patch or minor pull request. Open the **Actions** tab to confirm that the merge step ran. If required checks are still pending, the pull request should show auto-merge enabled. On a major update, check that GitHub Actions skipped the merge step and the pull request stayed open for review.
 
 ## Summary
 
