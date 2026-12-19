@@ -1,10 +1,10 @@
 ---
-title: "Auto-switching Node.js Versions with .nvmrc"
-description: "Configure your shell to automatically load the correct Node.js version when entering a project directory, covering zsh and bash on macOS and nvm-windows and fnm on Windows."
-excerpt: "A .nvmrc file declares the intended Node.js version, but without a shell hook it is just a hint. This guide shows how to make your terminal act on that hint automatically — across zsh, bash, and Windows environments."
+title: ".nvmrc: How to Set and Auto-Switch Node.js Versions"
+description: "Set a project’s Node.js version in .nvmrc, activate it with nvm use, and set up automatic switching in zsh, bash, or Windows."
+excerpt: "Create a .nvmrc file, activate its Node.js version with nvm use, then configure your shell to switch versions when you change directories."
 path: "/auto-switch-node-version-nvmrc/"
 publishDate: 2026-04-05
-updateDate: 2026-04-05
+updateDate: 2026-12-19
 category: Developer Experience
 tags:
   - Node.js
@@ -16,19 +16,30 @@ tags:
 author: Stefan Roks
 ---
 
-Switching between Node.js projects that target different runtimes is a persistent source of friction. The canonical solution is to commit a `.nvmrc` file to the repository — a single-line file containing the required Node.js version — and then let the shell enforce it automatically on every directory change. Without a hook, developers must remember to run `nvm use` manually, and version drift is inevitable.
+A `.nvmrc` file tells nvm which Node.js version to use for a project. Create a file named `.nvmrc` in the project root and put the version on one line:
 
-## Prerequisites
+```text
+22.22.2
+```
 
-- [nvm](https://github.com/nvm-sh/nvm) installed on macOS (version 0.39 or later)
-- At least one project directory containing a `.nvmrc` file (e.g., `20.11.0` or `lts/iron`)
-- For Windows: [nvm-windows](https://github.com/coreybutler/nvm-windows) or [fnm](https://github.com/Schniz/fnm) installed
+With [nvm](https://github.com/nvm-sh/nvm) loaded on macOS, Linux, or Windows Subsystem for Linux (WSL), run these commands from the project directory:
+
+```bash
+nvm use
+node --version
+```
+
+`nvm use` reads `.nvmrc` and activates that version in the current shell. If the version is missing, run `nvm install` from the same directory and retry. For this example, `node --version` prints `v22.22.2`. Commit `.nvmrc` so your teammates can select the same version.
+
+To switch Node.js versions when you change directories, follow the setup for your shell:
+
+- [zsh](#macos--zsh)
+- [bash](#macos--bash)
+- [Windows](#windows)
 
 ## Why `.nvmrc` alone is not enough
 
-The `.nvmrc` file is passive. Running `node --version` in a directory that contains `.nvmrc: 20.11.0` will still report whatever version was last activated globally with `nvm use`. The file has no effect until something reads it and calls `nvm use` on your behalf.
-
-That "something" is a shell hook that fires whenever the current working directory changes. On macOS, the mechanism differs between zsh and bash; on Windows it requires a different strategy entirely, because neither nvm-windows nor the `cmd.exe` / PowerShell environments expose an equivalent hook out of the box.
+Changing directories leaves the current Node.js version active until a tool reads `.nvmrc`. The zsh and bash examples call nvm from your shell configuration. On native Windows, fnm can handle directory changes through its PowerShell integration.
 
 ## macOS — zsh
 
@@ -150,14 +161,7 @@ Add the following to `$PROFILE` to initialise fnm with auto-switching enabled:
 fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
 ```
 
-For Command Prompt (`cmd.exe`), add an equivalent line to `%USERPROFILE%\AppData\Local\Microsoft\WindowsApps\fnm_env.cmd` — or use the fnm-generated shims approach documented in the [fnm README](https://github.com/Schniz/fnm#shell-setup):
-
-```batch
-:: Add to a startup script or use the fnm env --shell cmd approach
-FOR /f "tokens=*" %i IN ('fnm env --use-on-cd --shell cmd') DO CALL %i
-```
-
-For [Clink](https://chrisant996.github.io/clink/) users who extend `cmd.exe` with readline support, fnm also offers a Clink integration that provides the same `chpwd`-equivalent behaviour as the zsh hook.
+Open a new PowerShell session and run `fnm install` from the project directory to install the version in `.nvmrc`. Run `fnm use` and `node --version` to verify it. For Command Prompt and Clink, see the [fnm shell setup](https://github.com/Schniz/fnm#shell-setup).
 
 It is worth noting that fnm also reads `.node-version` files, which some projects prefer as a more portable alternative to `.nvmrc`. Both formats contain a bare version string (e.g., `20.11.0`) and are interchangeable for fnm's purposes.
 
@@ -165,6 +169,6 @@ It is worth noting that fnm also reads `.node-version` files, which some project
 
 The zsh hook using `add-zsh-hook chpwd` is the most robust option on macOS. It integrates neatly with the nvm ecosystem, handles missing versions by running `nvm install` automatically, and reverts gracefully to the default when leaving a versioned project.
 
-On Windows, fnm is the pragmatic choice. Its native `.nvmrc` auto-switching via `--use-on-cd` removes the need for a manual PowerShell `Set-Location` override and works consistently across PowerShell, Command Prompt, and Windows Terminal. The nvm-windows workaround is viable for teams that cannot change their toolchain, but it carries more edge cases than fnm's first-class support.
+On Windows, fnm is the pragmatic choice. Its native `.nvmrc` auto-switching via `--use-on-cd` removes the need for a manual PowerShell `Set-Location` override and works in PowerShell, including PowerShell sessions hosted in Windows Terminal. The nvm-windows workaround is viable for teams that cannot change their toolchain, but it carries more edge cases than fnm's first-class support.
 
 The next step is to commit a `.nvmrc` file to every active repository and add the appropriate shell configuration. Once in place, version mismatches become the exception rather than the default.
