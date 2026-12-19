@@ -28,6 +28,6 @@ clients that load skills from another directory or support manual loading.
 
 - Use `pnpm dev` for development and `pnpm preview` to spot-check key routes in the built site.
 - Run `pnpm lint`, `pnpm typecheck`, and `pnpm build` before considering the task complete.
-- Use `pnpm format:check` to match CI. Format affected files with Prettier when needed.
+- Use `pnpm format:check` to match CI. Format affected files with `pnpm exec oxfmt --write <files>` when needed.
 - Check accessibility on affected pages and document changes to public behavior.
 - Use a descriptive branch and focused commits. In the pull request, summarize the affected areas and relevant accessibility or SEO considerations.
